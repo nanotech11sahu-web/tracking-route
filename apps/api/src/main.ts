@@ -49,12 +49,14 @@ export async function createApp(env: Env = loadEnv()) {
 
   const publicDir = [join(__dirname, '..', 'public'), join(process.cwd(), 'apps', 'api', 'public'), join(process.cwd(), 'public')].find((p) => fs.existsSync(p));
   if (publicDir) {
+    const spa = join(publicDir, 'app', 'index.html');
     app.use((req: Request, res: Response, next: NextFunction) => {
       if (req.path === '/diag.html' && !env.TEST_KEY) return res.status(404).send('Not found');
+      // The site opens straight to the admin dashboard; the test pages stay reachable by their own URLs.
+      if (req.method === 'GET' && (req.path === '/' || req.path === '/index.html') && fs.existsSync(spa)) return res.redirect(302, '/app/');
       next();
     });
     app.useStaticAssets(publicDir, { index: 'index.html', maxAge: env.NODE_ENV === 'production' ? '1h' : 0 });
-    const spa = join(publicDir, 'app', 'index.html');
     app.use((req: Request, res: Response, next: NextFunction) => (req.method === 'GET' && (req.path === '/app' || req.path.startsWith('/app/')) && fs.existsSync(spa) ? res.sendFile(spa) : next()));
   }
   if (env.NODE_ENV !== 'production' || env.ENABLE_DOCS) {
