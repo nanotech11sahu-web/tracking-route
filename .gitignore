@@ -1,0 +1,11 @@
+node_modules
+dist
+.env
+data
+_mini
+*.zip
+apps/api/public/app
+.claude
+.DS_Store
+*.log
+coverage

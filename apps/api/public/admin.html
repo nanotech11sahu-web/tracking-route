@@ -1,0 +1,111 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FieldTrack, admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="/app.css"></head><body>
+<main class="wrap" id="login" hidden>
+  <h1>Admin login</h1>
+  <div class="card"><label for="code">Email</label><input type="email" id="code" value="admin@fieldtrack.local" autocomplete="username">
+    <label for="pw">Password</label><input type="password" id="pw" autocomplete="current-password">
+    <p class="err" id="lerr" role="alert"></p><button class="big" id="loginBtn">Log in</button></div>
+  <p class="small muted"><a href="/">Back</a></p>
+</main>
+<div class="admin" id="app" hidden>
+  <aside class="side">
+    <div class="row spread"><h2 style="margin:0">Team today</h2><button class="quiet" id="logout">Log out</button></div>
+    <div class="chips" id="chips"></div>
+    <p class="small muted" id="liveInfo"></p>
+    <div id="list"></div>
+    <div id="detail"></div>
+    <h3 style="margin-top:18px">Open alerts</h3><div id="alerts"></div>
+  </aside>
+  <div id="map" role="application" aria-label="Live map of employees"></div>
+</div>
+<script src="/vendor/leaflet/leaflet.js"></script>
+<script src="/common.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+FT.kind='adm';
+let map,markers={},routeLayer=null,live=[],selected=null,ws=null,wsOpen=false,timer=null,refreshing=false;
+const label={ON_DUTY_MOVING:'Moving',ON_DUTY_STOPPED:'Stopped',OFFLINE:'No signal',GPS_OFF:'GPS off',OFF_DUTY:'Off duty'};
+const dotCls={ON_DUTY_MOVING:'on',ON_DUTY_STOPPED:'on',OFFLINE:'bad',GPS_OFF:'bad',OFF_DUTY:'off'};
+const pinCls={ON_DUTY_MOVING:'MOVING',ON_DUTY_STOPPED:'STOPPED',OFFLINE:'OFFLINE',GPS_OFF:'OFFLINE',OFF_DUTY:'OFF_DUTY'};
+function decodePoly(str){let i=0,lat=0,lng=0;const out=[];while(i<str.length){for(const k of [0,1]){let b,sh=0,r=0;do{b=str.charCodeAt(i++)-63;r|=(b&31)<<sh;sh+=5}while(b>=32);const d=r&1?~(r>>1):r>>1;if(k===0)lat+=d;else lng+=d}out.push([lat/1e5,lng/1e5])}return out}
+const init=n=>n.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
+
+async function boot(){
+  if(!FT.token&&!(await FT.tryRefresh().catch(()=>false))){$('login').hidden=false;$('app').hidden=true;return}
+  try{await FT.api('GET','/admin/dashboard/summary')}catch(e){FT.token=null;$('login').hidden=false;$('app').hidden=true;return}
+  $('login').hidden=true;$('app').hidden=false;
+  if(!map){map=L.map('map').setView([21.9,77.9],12);L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap contributors'}).addTo(map)}
+  setTimeout(()=>map.invalidateSize(),100);
+  await refresh(true);connectWs();schedule();
+}
+$('loginBtn').onclick=async()=>{$('lerr').textContent='';try{const r=await FT.api('POST','/auth/admin/login',{email:$('code').value.trim(),password:$('pw').value});FT.token=r.accessToken;$('pw').value='';boot()}catch(e){$('lerr').textContent=e.message}};
+$('pw').addEventListener('keydown',e=>{if(e.key==='Enter')$('loginBtn').click()});
+$('logout').onclick=async()=>{try{await FT.api('POST','/auth/logout',{})}catch(e){}FT.token=null;if(ws){ws.onclose=null;ws.close()}clearTimeout(timer);boot()};
+
+function connectWs(){
+  if(ws)try{ws.close()}catch(e){}
+  try{ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws?token='+encodeURIComponent(FT.token));
+    ws.onopen=()=>{wsOpen=true;info()};ws.onclose=async()=>{wsOpen=false;info();if(FT.token){await FT.tryRefresh().catch(()=>false);setTimeout(connectWs,10000)}};ws.onerror=()=>{wsOpen=false;info()};
+    ws.onmessage=m=>{const d=JSON.parse(m.data);if(d.event==='employee.location')moveMarker(d.payload);else if(['alert.created','alert.updated','session.updated','employee.status'].includes(d.event))debouncedRefresh()};
+  }catch(e){wsOpen=false;info()}
+}
+function info(){$('liveInfo').textContent=wsOpen?'Live: updates arrive instantly (WebSocket).':'Live: refreshing every 10 seconds (WebSocket not available).'}
+function schedule(){clearTimeout(timer);timer=setTimeout(async()=>{await refresh();schedule()},wsOpen?30000:10000)}
+let deb=null;function debouncedRefresh(){clearTimeout(deb);deb=setTimeout(()=>refresh(),800)}
+
+async function refresh(fit){
+  if(refreshing)return;refreshing=true;
+  try{
+    const [l,s,a]=await Promise.all([FT.api('GET','/admin/live'),FT.api('GET','/admin/dashboard/summary'),FT.api('GET','/admin/alerts?status=OPEN&limit=50')]);
+    live=l;renderChips(s);renderList();renderMarkers(fit);renderAlerts(a);info();
+  }catch(e){if(e.code==='UNAUTHENTICATED')boot()}finally{refreshing=false}
+}
+function renderChips(s){$('chips').innerHTML=[['On duty',s.onDuty+' / '+s.employees],['Moving',s.moving],['No signal',s.offline],['GPS off',s.gpsOff],['Distance today',(s.totalDistanceM/1000).toFixed(1)+' km'],['Alerts',s.openAlerts],['Live data',s.liveMode]].map(([k,v])=>'<span class="chip">'+k+': <b>'+FT.esc(v)+'</b></span>').join('')}
+function renderList(){
+  $('list').innerHTML=live.map(e=>'<button class="emp'+(selected===e.employeeId?' sel':'')+'" data-id="'+e.employeeId+'"><span class="dot '+dotCls[e.status]+'"></span><span><span class="nm">'+FT.esc(e.name)+'</span> <span class="small muted">'+FT.esc(e.employeeCode)+'</span><br><span class="small muted">'+label[e.status]+(e.lastPointAt&&e.status!=='OFF_DUTY'?', '+FT.ago(e.lastPointAt):'')+(e.batteryPct!=null?', battery '+e.batteryPct+'%':'')+'</span></span><span class="km">'+(e.todayDistanceM/1000).toFixed(1)+' km</span></button>').join('')||'<p class="muted">No employees yet.</p>';
+}
+$('list').addEventListener('click',e=>{const b=e.target.closest('.emp');if(b)select(b.dataset.id)});
+function icon(e){return L.divIcon({className:'',html:'<span class="pin '+pinCls[e.status]+'">'+FT.esc(init(e.name))+'</span>',iconSize:[34,34],iconAnchor:[17,17]})}
+function renderMarkers(fit){
+  const pts=[];
+  live.forEach(e=>{const k=e.employeeId;if(e.lat==null||e.status==='OFF_DUTY'){if(markers[k]){map.removeLayer(markers[k]);delete markers[k]}return}
+    pts.push([e.lat,e.lng]);
+    if(markers[k]){markers[k].setLatLng([e.lat,e.lng]).setIcon(icon(e))}else{markers[k]=L.marker([e.lat,e.lng],{icon:icon(e),title:e.name}).addTo(map).on('click',()=>select(k))}
+    markers[k].bindTooltip(FT.esc(e.name)+', '+label[e.status]);
+  });
+  if(fit&&pts.length)map.fitBounds(pts,{padding:[60,60],maxZoom:16});
+}
+function moveMarker(p){const e=live.find(x=>x.employeeId===p.employeeId);if(!e)return;Object.assign(e,{lat:p.lat,lng:p.lng,status:p.status||e.status,lastPointAt:new Date().toISOString(),batteryPct:p.batteryPct});
+  if(markers[e.employeeId])markers[e.employeeId].setLatLng([p.lat,p.lng]).setIcon(icon(e));else renderMarkers(false);renderList()}
+
+async function select(id){
+  selected=id;renderList();const e=live.find(x=>x.employeeId===id);
+  if(e&&e.lat!=null)map.setView([e.lat,e.lng],Math.max(map.getZoom(),15));
+  $('detail').innerHTML='<div class="card"><p class="muted">Loading route...</p></div>';
+  try{
+    const sessions=await FT.api('GET','/admin/employees/'+id+'/sessions');
+    if(!sessions.length){$('detail').innerHTML='<div class="card"><h3>'+FT.esc(e.name)+'</h3><p class="muted">No sessions yet.</p></div>';return}
+    const [r,s]=await Promise.all([FT.api('GET','/admin/sessions/'+sessions[0].sessionId+'/route?simplify=true'),FT.api('GET','/admin/sessions/'+sessions[0].sessionId)]);
+    if(routeLayer)map.removeLayer(routeLayer);
+    routeLayer=L.layerGroup();const ll=[];
+    r.segments.forEach(g=>{const pts=decodePoly(g.polyline);ll.push(...pts);L.polyline(pts,g.estimated?{color:'#b7791f',weight:4,dashArray:'8 8'}:{color:'#2f6fa3',weight:5,opacity:.85}).bindTooltip(g.estimated?'Estimated (gap)':'Route').addTo(routeLayer)});
+    if(!ll.length&&r.start)ll.push([r.start.lat,r.start.lng]);
+    if(ll.length){L.circleMarker(ll[0],{radius:7,color:'#fff',weight:2,fillColor:'#2f8f5b',fillOpacity:1}).bindTooltip('Start').addTo(routeLayer);routeLayer.addTo(map);if(sessions[0].status!=='OPEN'||!e||e.status==='OFF_DUTY')map.fitBounds(ll,{padding:[60,60],maxZoom:17})}
+    $('detail').innerHTML='<div class="card"><h3>'+FT.esc(s.employeeName)+'</h3><p class="small muted" style="margin:0">'+FT.esc(s.status==='OPEN'?'On duty since ':'Session ')+new Date(s.punchInAt).toLocaleTimeString()+(s.punchOutAt?' to '+new Date(s.punchOutAt).toLocaleTimeString():'')+'</p>'
+      +'<div class="stat" style="margin:10px 0"><div><b>'+FT.km(s.totalDistanceM)+'</b><span class="small muted">distance</span></div><div><b>'+s.pointCount+'</b><span class="small muted">points</span></div><div><b>'+s.gapCount+'</b><span class="small muted">gaps</span></div></div>'
+      +'<p class="small muted" style="margin:0 0 8px">Risk: <b>'+s.risk.level+'</b>'+(s.risk.reasons.length?' ('+FT.esc(s.risk.reasons.join(', '))+')':'')+(s.estimatedDistanceM?' · estimated gap distance '+FT.km(s.estimatedDistanceM):'')+'</p>'
+      +'<div class="row">'+(s.status==='OPEN'?'<button class="quiet" id="forceClose">Force punch out</button>':'')+(s.punchInSelfieKey?'<button class="quiet" id="selfieShow">Show punch-in selfie</button>':'')+(e&&e.deviceBound?'<button class="quiet" id="resetDev">Reset phone link</button>':'')+'</div><div id="selfieBox"></div></div>';
+    const sb=$('selfieShow');if(sb)sb.onclick=async()=>{try{const u=await FT.api('GET','/admin/files/'+s.punchInSelfieKey);$('selfieBox').innerHTML='<img alt="Punch-in selfie" style="max-width:100%;border-radius:8px;margin-top:10px" src="'+u.url+'">'}catch(x){$('selfieBox').textContent=x.message}};
+    const rb=$('resetDev');if(rb)rb.onclick=async()=>{if(!confirm('Let this employee log in from a new phone?'))return;await FT.api('POST','/admin/employees/'+id+'/reset-device');rb.textContent='Done';refresh()};
+    const fc=$('forceClose');if(fc)fc.onclick=async()=>{if(!confirm('End this work session now?'))return;try{await FT.api('POST','/admin/sessions/'+s.sessionId+'/force-close');fc.textContent='Closed';refresh();select(id)}catch(x){alert(x.message)}};
+  }catch(x){$('detail').innerHTML='<div class="card"><p class="err">'+FT.esc(x.message)+'</p></div>'}
+}
+function renderAlerts(a){
+  $('alerts').innerHTML=a.map(x=>'<div class="alert '+x.severity+'"><b>'+FT.esc(x.employeeName)+'</b>: '+FT.esc(x.message)+'<div class="row spread small muted"><span>'+FT.esc(x.type)+' · '+FT.ago(x.createdAt)+'</span><button class="quiet" style="padding:4px 10px" data-res="'+x.id+'">Resolve</button></div></div>').join('')||'<p class="muted small">No open alerts.</p>';
+}
+$('alerts').addEventListener('click',async e=>{const id=e.target.dataset?.res;if(!id)return;await FT.api('PATCH','/admin/alerts/'+id,{status:'RESOLVED',note:'Resolved from the admin test page'});refresh()});
+boot();
+</script></body></html>

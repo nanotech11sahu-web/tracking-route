@@ -1,0 +1,37 @@
+import { AppError } from './errors';
+
+export const sid = (v: unknown): string | null => (v === null || v === undefined ? null : String(v));
+
+export function parseId(v: unknown, field = 'id'): number {
+  const s = String(v ?? '');
+  if (!/^\d{1,18}$/.test(s) || Number(s) < 1 || !Number.isSafeInteger(Number(s))) {
+    throw new AppError('VALIDATION_FAILED', `${field} must be a numeric id string`, 400, [{ field, code: 'id', message: 'Invalid id' }]);
+  }
+  return Number(s);
+}
+
+export function encodeCursor(v: number | string): string {
+  return Buffer.from(String(v)).toString('base64url');
+}
+
+export function decodeCursor(c?: string): number | null {
+  if (!c) return null;
+  const n = Number(Buffer.from(c, 'base64url').toString());
+  return Number.isSafeInteger(n) && n > 0 ? n : null;
+}
+
+export function pageLimit(v: unknown, def = 50): number {
+  const n = Number(v ?? def);
+  if (!Number.isInteger(n) || n < 1) return def;
+  return Math.min(n, 100);
+}
+
+export function parseJson<T>(v: unknown, fallback: T): T {
+  if (v === null || v === undefined) return fallback;
+  if (typeof v === 'object') return v as T;
+  try {
+    return JSON.parse(String(v)) as T;
+  } catch {
+    return fallback;
+  }
+}

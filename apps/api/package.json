@@ -1,0 +1,14 @@
+{
+  "name": "@fieldtrack/api",
+  "version": "1.0.0",
+  "private": true,
+  "main": "dist/main.js",
+  "scripts": {
+    "build": "nest build",
+    "dev": "nest start --watch",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "migrate": "node dist/db/migrate.cli.js",
+    "test": "jest --config jest.config.js test/unit",
+    "test:e2e": "jest --config jest.config.js --runInBand test/e2e"
+  }
+}

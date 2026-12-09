@@ -1,0 +1,152 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/schibsted-grotesk';
+@import 'leaflet/dist/leaflet.css';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: 'Schibsted Grotesk Variable', ui-sans-serif, system-ui, sans-serif;
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
+  --color-moving: var(--moving);
+  --color-stopped: var(--stopped);
+  --color-warn: var(--warn);
+  --color-crit: var(--crit);
+  --color-offline: var(--offline);
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --text-xs: 0.75rem;
+  --text-sm: 0.8125rem;
+  --text-base: 0.9375rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.375rem;
+  --text-2xl: 1.75rem;
+  --text-3xl: 2.25rem;
+}
+
+:root {
+  --canvas: #edf0f2;
+  --surface: #f8fafb;
+  --raised: #ffffff;
+  --ink: #15212b;
+  --ink-2: #4a5763;
+  --ink-3: #75818c;
+  --line: color-mix(in srgb, #15212b 9%, transparent);
+  --line-strong: color-mix(in srgb, #15212b 16%, transparent);
+  --accent: #0b6e75;
+  --accent-ink: #ffffff;
+  --accent-soft: color-mix(in srgb, #0b6e75 10%, transparent);
+  --moving: #0aac23;
+  --stopped: #257de0;
+  --warn: #fbb315;
+  --crit: #dc3c3d;
+  --offline: #8a94a0;
+  --shadow-soft: 0 1px 3px rgba(21, 33, 43, 0.06), 0 8px 24px rgba(21, 33, 43, 0.05);
+  --motion-100: 100ms;
+  --motion-150: 150ms;
+  --motion-200: 200ms;
+  --motion-300: 300ms;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in: cubic-bezier(0.7, 0, 0.84, 0);
+  color-scheme: light;
+}
+
+.dark {
+  --canvas: #0f171d;
+  --surface: #151f26;
+  --raised: #1b272f;
+  --ink: #e6edf1;
+  --ink-2: #a9b6c0;
+  --ink-3: #7c8a95;
+  --line: color-mix(in srgb, #e6edf1 10%, transparent);
+  --line-strong: color-mix(in srgb, #e6edf1 18%, transparent);
+  --accent: #3fb3b8;
+  --accent-ink: #0b1a1d;
+  --accent-soft: color-mix(in srgb, #3fb3b8 14%, transparent);
+  --stopped: #338ced;
+  --shadow-soft: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  color-scheme: dark;
+}
+
+html, body, #root { height: 100%; }
+body {
+  margin: 0;
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  font-feature-settings: 'tnum' 1;
+}
+
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+
+.panel {
+  background: var(--raised);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-soft);
+}
+
+.hairline > * + * { border-top: 1px solid var(--line); }
+
+.skeleton {
+  background: linear-gradient(90deg, var(--line) 0%, var(--line-strong) 50%, var(--line) 100%);
+  background-size: 200% 100%;
+  animation: shimmer 1.2s linear infinite;
+  border-radius: 6px;
+}
+@keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+
+.leaflet-container { font-family: var(--font-sans); background: var(--canvas); }
+.dark .leaflet-tile-pane { filter: brightness(0.72) contrast(1.1) saturate(0.6) hue-rotate(170deg) invert(0.92); }
+.leaflet-control-attribution { font-size: 10px; }
+
+.ft-marker { transition: transform var(--motion-300) var(--ease-out); }
+.ft-pin {
+  --c: var(--offline);
+  position: relative; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%;
+  background: var(--raised); color: var(--ink); font: 600 12px/1 var(--font-sans); letter-spacing: 0.02em;
+  box-shadow: 0 0 0 3px var(--c), 0 2px 8px rgba(0, 0, 0, 0.18);
+  transition: box-shadow var(--motion-200) var(--ease-out), opacity var(--motion-300) var(--ease-out);
+}
+.ft-pin[data-status='ON_DUTY_MOVING'] { --c: var(--moving); }
+.ft-pin[data-status='ON_DUTY_STOPPED'] { --c: var(--stopped); }
+.ft-pin[data-status='GPS_OFF'] { --c: var(--crit); }
+.ft-pin[data-status='OFFLINE'] { --c: var(--offline); opacity: 0.6; }
+.ft-pin[data-selected='true'] { box-shadow: 0 0 0 3px var(--c), 0 0 0 7px color-mix(in srgb, var(--c) 30%, transparent), 0 4px 14px rgba(0, 0, 0, 0.25); }
+.ft-pin .heading {
+  position: absolute; inset: -11px; pointer-events: none;
+  transition: transform var(--motion-300) var(--ease-out);
+}
+.ft-pin .heading::before {
+  content: ''; position: absolute; left: 50%; top: 0; transform: translateX(-50%);
+  border-left: 6px solid transparent; border-right: 6px solid transparent; border-bottom: 8px solid var(--c);
+}
+.ft-pin[data-status='ON_DUTY_MOVING']::after {
+  content: ''; position: absolute; inset: -3px; border-radius: 50%; border: 2px solid var(--moving);
+  animation: live-ring 2s var(--ease-out) infinite;
+}
+@keyframes live-ring { from { transform: scale(1); opacity: 0.7; } to { transform: scale(1.9); opacity: 0; } }
+.ft-cluster {
+  display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%;
+  background: color-mix(in srgb, var(--accent) 88%, transparent); color: var(--accent-ink); font-weight: 700;
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+.ft-dot { width: 14px; height: 14px; border-radius: 50%; border: 3px solid var(--raised); box-shadow: 0 1px 4px rgba(0,0,0,.3); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+  .ft-pin[data-status='ON_DUTY_MOVING']::after { display: none; }
+}

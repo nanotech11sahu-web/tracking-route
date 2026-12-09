@@ -1,0 +1,115 @@
+# FieldTrack local stack.
+#
+#   docker compose up -d                       MySQL 8.4 + API/dashboard on http://localhost:3100
+#   docker compose --profile redis up -d       ...plus Redis (rate limits, idempotency and live fan-out shared across instances)
+#   docker compose --profile dev up dashboard  Vite dev server with hot reload on http://localhost:5173/app/
+#   docker compose --profile mariadb up -d mariadb   MariaDB 10.11 on 3308, to check compatibility
+#
+# MySQL is published on 3307 so it never clashes with a MySQL already running on the host.
+# Settings come from .env when present; the defaults below are for local use only.
+
+name: fieldtrack
+
+x-db-env: &db-env
+  DB_HOST: mysql
+  DB_PORT: "3306"
+  DB_USER: ${DB_USER:-fieldtrack}
+  DB_PASSWORD: ${DB_PASSWORD:-fieldtrack-dev-pw}
+  DB_NAME: ${DB_NAME:-fieldtrack}
+  DB_SSL: "true"
+
+services:
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-fieldtrack-root-pw}
+      MYSQL_DATABASE: ${DB_NAME:-fieldtrack}
+      MYSQL_USER: ${DB_USER:-fieldtrack}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-fieldtrack-dev-pw}
+      TZ: UTC
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_0900_ai_ci", "--default-time-zone=+00:00"]
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./scripts/docker/mysql-init.sql:/docker-entrypoint-initdb.d/10-test-db.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+
+  redis:
+    image: redis:7-alpine
+    profiles: ["redis"]
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+    ports:
+      - "6380:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 20
+
+  api:
+    build: .
+    image: fieldtrack:local
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      <<: *db-env
+      NODE_ENV: ${NODE_ENV:-development}
+      PORT: "3100"
+      JWT_SECRET: ${JWT_SECRET:-local-dev-secret-change-me-local-dev-secret}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@fieldtrack.local}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin1234}
+      RUN_MIGRATIONS: "true"
+      SEED_DEMO: ${SEED_DEMO:-true}
+      REDIS_URL: ${REDIS_URL:-}
+      SCHEDULER: in-process
+      MAPS_PROVIDER: ${MAPS_PROVIDER:-OSM}
+      GOOGLE_MAPS_SERVER_KEY: ${GOOGLE_MAPS_SERVER_KEY:-}
+      GOOGLE_MAPS_BROWSER_KEY: ${GOOGLE_MAPS_BROWSER_KEY:-}
+      GOOGLE_MAPS_MAP_ID: ${GOOGLE_MAPS_MAP_ID:-}
+    ports:
+      - "3100:3100"
+
+  dashboard:
+    image: node:22-bookworm-slim
+    profiles: ["dev"]
+    working_dir: /src
+    command: ["sh", "-c", "npm ci --no-audit --no-fund && npm run build -w packages/shared && npx vite --host 0.0.0.0 --port 5173 --strictPort --config apps/dashboard/vite.config.ts apps/dashboard"]
+    environment:
+      API_URL: http://api:3100
+    depends_on:
+      - api
+    ports:
+      - "5173:5173"
+    volumes:
+      - .:/src
+      - dashboard-node-modules:/src/node_modules
+
+  mariadb:
+    image: mariadb:10.11
+    profiles: ["mariadb"]
+    environment:
+      MARIADB_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-fieldtrack-root-pw}
+      MARIADB_DATABASE: fieldtrack_test
+      MARIADB_USER: ${DB_USER:-fieldtrack}
+      MARIADB_PASSWORD: ${DB_PASSWORD:-fieldtrack-dev-pw}
+    ports:
+      - "3308:3306"
+
+volumes:
+  mysql-data:
+  redis-data:
+  dashboard-node-modules:

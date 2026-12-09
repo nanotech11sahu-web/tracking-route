@@ -1,0 +1,31 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hosting checks</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/app.css"></head><body><main class="wrap">
+<h1>Hosting checks</h1>
+<div class="card"><label for="key">Test key (the TEST_KEY you set on the server)</label><input type="password" id="key" autocomplete="off">
+<div class="row" style="margin-top:12px"><button id="all" class="go">Run all checks</button></div></div>
+<div id="out"></div>
+<p class="small muted"><a href="/">Back</a></p>
+</main>
+<script>
+const checks=[['info','Server and settings'],['ip','Outbound IP address'],['db','MySQL database'],['redis','Redis'],['cloudinary','Cloudinary photos'],['persist','File storage survives restart'],['jobs','Background jobs and scheduler'],['ws','WebSockets']];
+const out=document.getElementById('out'),keyEl=document.getElementById('key');
+keyEl.value=sessionStorage.getItem('ft_key')||'';
+checks.forEach(([id,label])=>{const d=document.createElement('div');d.className='card';d.innerHTML='<div class="row spread"><h3 style="margin:0">'+label+'</h3><button class="quiet" data-id="'+id+'">Run</button></div><div id="r-'+id+'" class="small muted" style="margin-top:8px">Not run yet</div>';out.appendChild(d)});
+function show(id,ok,data){const el=document.getElementById('r-'+id);el.className='small';el.innerHTML='<span class="'+(ok?'ok':'bad')+'">'+(ok?'Works':'Needs attention')+'</span><pre>'+FT.esc(typeof data==='string'?data:JSON.stringify(data,null,2))+'</pre>'}
+async function run(id){
+  const el=document.getElementById('r-'+id);el.className='small muted';el.textContent='Running...';
+  sessionStorage.setItem('ft_key',keyEl.value);
+  if(id==='ws'){
+    return new Promise(res=>{const t=setTimeout(()=>{show('ws',false,'No reply after 10 s. WebSockets look blocked; the admin map will use refresh every 10 s instead.');res()},10000);
+      try{const ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws?key='+encodeURIComponent(keyEl.value));
+        ws.onopen=()=>ws.send('ping');ws.onmessage=e=>{if(String(e.data).startsWith('pong')){clearTimeout(t);show('ws',true,'Reply received: '+e.data);ws.close();res()}};
+        ws.onerror=()=>{clearTimeout(t);show('ws',false,'Connection refused or blocked. Check the test key, or the host may not allow WebSockets.');res()}}catch(e){clearTimeout(t);show('ws',false,e.message);res()}})
+  }
+  try{const r=await fetch('/api/v1/diag/'+id+'?key='+encodeURIComponent(keyEl.value));const j=await r.json();
+    if(!j.success)return show(id,false,j.error.message);show(id,j.data.ok!==false,j.data)}catch(e){show(id,false,e.message)}
+}
+out.addEventListener('click',e=>{const id=e.target.dataset?.id;if(id)run(id)});
+document.getElementById('all').onclick=async()=>{for(const [id] of checks)await run(id)};
+</script><script src="/common.js"></script></body></html>

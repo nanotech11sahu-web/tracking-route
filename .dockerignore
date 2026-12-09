@@ -1,0 +1,12 @@
+node_modules
+**/node_modules
+**/dist
+apps/api/public/app
+.env
+.env.*
+!.env.example
+data
+_mini
+*.zip
+.claude
+.git
