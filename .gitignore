@@ -9,3 +9,5 @@ apps/api/public/app
 .DS_Store
 *.log
 coverage
+.env.*
+!.env.example

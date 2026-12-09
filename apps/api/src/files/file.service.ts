@@ -1,6 +1,6 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { randomBytes } from 'crypto';
-import { v2 as cloudinary, UploadApiResponse } from 'cloudinary';
+import type { UploadApiResponse, v2 as CloudinaryV2 } from 'cloudinary';
 import { ENV, Env } from '../config/env';
 import { AppError } from '../common/errors';
 import { sanitizeImage } from './image';
@@ -17,20 +17,33 @@ export interface FileStore {
   delete(publicId: string): Promise<void>;
 }
 
+/** Accepts the value as people paste it: with a `CLOUDINARY_URL=` prefix, quotes or spaces. */
+export function cleanCloudinaryUrl(raw: string | undefined): string {
+  return (raw ?? '').trim().replace(/^CLOUDINARY_URL\s*=\s*/i, '').replace(/^['"]|['"]$/g, '').trim();
+}
+
 export class CloudinaryStore implements FileStore {
   readonly configured: boolean;
+  private sdk!: typeof CloudinaryV2;
 
-  constructor(url: string) {
-    this.configured = !!url;
-    if (url) {
-      process.env.CLOUDINARY_URL = url;
-      cloudinary.config({ secure: true });
+  constructor(raw: string) {
+    // The SDK reads CLOUDINARY_URL when it loads and throws on a bad value, so clean it first and load it lazily.
+    const url = cleanCloudinaryUrl(raw);
+    const valid = /^cloudinary:\/\/[^:@\s]+:[^@\s]+@[^\s]+$/.test(url);
+    if (url && !valid) new Logger('Files').error('CLOUDINARY_URL is not valid; it must look like cloudinary://API_KEY:API_SECRET@CLOUD_NAME. Photo uploads are off.');
+    if (valid) process.env.CLOUDINARY_URL = url;
+    else delete process.env.CLOUDINARY_URL;
+    this.configured = valid;
+    if (valid) {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      this.sdk = (require('cloudinary') as { v2: typeof CloudinaryV2 }).v2;
+      this.sdk.config({ secure: true });
     }
   }
 
   upload(data: Buffer, folder: string): Promise<StoredFile> {
     return new Promise((resolve, reject) => {
-      const stream = cloudinary.uploader.upload_stream(
+      const stream = this.sdk.uploader.upload_stream(
         { folder, public_id: randomBytes(16).toString('hex'), type: 'authenticated', resource_type: 'image', overwrite: false },
         (err, res?: UploadApiResponse) => (err || !res ? reject(err ?? new Error('Upload failed')) : resolve({ publicId: res.public_id, bytes: res.bytes })),
       );
@@ -39,11 +52,11 @@ export class CloudinaryStore implements FileStore {
   }
 
   signedUrl(publicId: string, ttlSec: number): string {
-    return cloudinary.utils.private_download_url(publicId, 'jpg', { type: 'authenticated', expires_at: Math.floor(Date.now() / 1000) + ttlSec, resource_type: 'image' });
+    return this.sdk.utils.private_download_url(publicId, 'jpg', { type: 'authenticated', expires_at: Math.floor(Date.now() / 1000) + ttlSec, resource_type: 'image' });
   }
 
   async delete(publicId: string) {
-    await cloudinary.uploader.destroy(publicId, { type: 'authenticated', resource_type: 'image' });
+    await this.sdk.uploader.destroy(publicId, { type: 'authenticated', resource_type: 'image' });
   }
 }
 

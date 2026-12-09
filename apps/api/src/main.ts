@@ -34,6 +34,8 @@ export async function createApp(env: Env = loadEnv()) {
         },
       },
       crossOriginEmbedderPolicy: false,
+      // OpenStreetMap refuses tile requests that carry no Referer (helmet's default is no-referrer).
+      referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
     }),
   );
   app.use(cookieParser());
