@@ -1,0 +1,110 @@
+name: Test and deploy
+
+# Every push to main: run the tests, then (if they pass) make GoDaddy pull main and publish it.
+# Also runnable by hand from the Actions tab ("Run workflow").
+#
+# One-time setup in GitHub -> Settings -> Secrets and variables -> Actions:
+#   Secret   GDDY_PAT     GoDaddy personal access token (https://developer.godaddy.com/en/personal-access-token)
+#   Variable GDDY_APP_ID  The app id from `gddy hosting app list`, e.g. NODEJS-abc123xyz
+# Without them the tests still run and the deploy step is skipped.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-main
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root-pw
+          MYSQL_DATABASE: fieldtrack_test
+          MYSQL_USER: fieldtrack
+          MYSQL_PASSWORD: fieldtrack-dev-pw
+        ports: ["3306:3306"]
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot-pw --silent"
+          --health-interval=5s --health-timeout=5s --health-retries=30
+    env:
+      TEST_DB_HOST: 127.0.0.1
+      TEST_DB_PORT: "3306"
+      TEST_DB_USER: fieldtrack
+      TEST_DB_PASSWORD: fieldtrack-dev-pw
+      TEST_DB_NAME: fieldtrack_test
+      TEST_DB_SSL: "true"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run test:e2e
+
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    env:
+      GDDY_PAT: ${{ secrets.GDDY_PAT }}
+      APP_ID: ${{ vars.GDDY_APP_ID }}
+      REPO: ${{ github.repository }}
+      BRANCH: ${{ github.ref_name }}
+    steps:
+      - name: Check deploy settings
+        id: cfg
+        run: |
+          if [ -z "$GDDY_PAT" ] || [ -z "$APP_ID" ]; then
+            echo "::warning::GDDY_PAT secret or GDDY_APP_ID variable is not set; skipping deploy."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install GoDaddy CLI
+        if: steps.cfg.outputs.ready == 'true'
+        run: |
+          curl -fsSL https://github.com/godaddy/cli/releases/latest/download/install.sh | bash
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Pull ${{ github.ref_name }} into the app
+        if: steps.cfg.outputs.ready == 'true'
+        run: |
+          gddy --version
+          gddy hosting app get --app-id "$APP_ID"
+          gddy hosting source github --app-id "$APP_ID" --repo "$REPO" --branch "$BRANCH" | tee source.txt
+          IMPORT_ID=$(grep -oiE 'import[_ -]?id["]?[:= ]+["]?[A-Za-z0-9_-]+' source.txt | head -1 | grep -oE '[A-Za-z0-9_-]+$' || true)
+          if [ -n "$IMPORT_ID" ]; then
+            for i in $(seq 1 60); do
+              OUT=$(gddy hosting source status --app-id "$APP_ID" --import-id "$IMPORT_ID" || true)
+              echo "$OUT" | tail -3
+              echo "$OUT" | grep -qiE 'COMPLETED|SUCCEEDED' && break
+              echo "$OUT" | grep -qiE 'FAILED|ERROR' && { echo "::error::Source import failed"; exit 1; }
+              sleep 10
+            done
+          fi
+
+      - name: Publish
+        if: steps.cfg.outputs.ready == 'true'
+        run: |
+          gddy hosting deployment publish --app-id "$APP_ID" | tee publish.txt
+          DEP_ID=$(grep -oiE 'deployment[_ -]?id["]?[:= ]+["]?[A-Za-z0-9_-]+' publish.txt | head -1 | grep -oE '[A-Za-z0-9_-]+$' || true)
+          if [ -n "$DEP_ID" ]; then
+            for i in $(seq 1 60); do
+              OUT=$(gddy hosting deployment get --app-id "$APP_ID" --deployment-id "$DEP_ID" || true)
+              echo "$OUT" | tail -3
+              echo "$OUT" | grep -qiE 'COMPLETED|SUCCEEDED' && exit 0
+              echo "$OUT" | grep -qiE 'FAILED|ERROR' && { echo "::error::Publish failed"; gddy hosting log list --app-id "$APP_ID" --variant PUBLISH --level ERROR || true; exit 1; }
+              sleep 10
+            done
+            echo "::warning::Publish still running after 10 minutes; check the GoDaddy dashboard."
+          fi
