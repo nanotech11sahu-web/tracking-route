@@ -53,7 +53,13 @@ export async function createApp(env: Env = loadEnv()) {
     app.use((req: Request, res: Response, next: NextFunction) => {
       if (req.path === '/diag.html' && !env.TEST_KEY) return res.status(404).send('Not found');
       // The site opens straight to the admin dashboard; the test pages stay reachable by their own URLs.
-      if (req.method === 'GET' && (req.path === '/' || req.path === '/index.html') && fs.existsSync(spa)) return res.redirect(302, '/app/');
+      // Answer 200 (hosting health checks probe "/" and may not accept a redirect), then forward the browser.
+      if (req.method === 'GET' && (req.path === '/' || req.path === '/index.html') && fs.existsSync(spa)) {
+        return res
+          .status(200)
+          .type('html')
+          .send('<!doctype html><meta charset="utf-8"><title>FieldTrack</title><meta http-equiv="refresh" content="0;url=/app/"><script>location.replace("/app/")</script><a href="/app/">Open FieldTrack</a>');
+      }
       next();
     });
     app.useStaticAssets(publicDir, { index: 'index.html', maxAge: env.NODE_ENV === 'production' ? '1h' : 0 });

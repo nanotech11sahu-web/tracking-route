@@ -1,0 +1,286 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">FieldTrack</string>
+
+    <!-- Common -->
+    <string name="action_continue">Continue</string>
+    <string name="action_retry">Try again</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_back">Back</string>
+    <string name="action_close">Close</string>
+    <string name="action_open_settings">Open settings</string>
+    <string name="action_save">Save</string>
+    <string name="loading">Please wait…</string>
+    <string name="km_value">%1$s km</string>
+    <string name="status_ok">Ready</string>
+    <string name="status_missing">Needs action</string>
+
+    <!-- Splash / update -->
+    <string name="update_required_title">Update required</string>
+    <string name="update_required_body">This version of FieldTrack is no longer supported. Install the update to keep working.</string>
+    <string name="update_available_title">Update available</string>
+    <string name="update_available_body">Version %1$s is ready to install.</string>
+    <string name="update_download">Download and install</string>
+    <string name="update_downloading">Downloading update… %1$d%%</string>
+    <string name="update_verifying">Checking the downloaded file…</string>
+    <string name="update_failed">The update could not be downloaded. Check your internet and try again.</string>
+    <string name="update_checksum_failed">The downloaded file is damaged. Try again.</string>
+    <string name="update_allow_install">Allow FieldTrack to install updates, then tap Download again.</string>
+    <string name="update_no_info">Could not reach the server to get the update. Check your internet and try again.</string>
+    <string name="update_later">Later</string>
+
+    <!-- Login -->
+    <string name="login_title">Sign in</string>
+    <string name="login_subtitle">Use the employee code and password from your admin.</string>
+    <string name="login_employee_code">Employee code</string>
+    <string name="login_password">Password</string>
+    <string name="login_show_password">Show password</string>
+    <string name="login_hide_password">Hide password</string>
+    <string name="login_button">Sign in</string>
+    <string name="login_code_invalid">Use 3–20 letters, digits or -</string>
+    <string name="login_password_invalid">Password must be 8–64 characters</string>
+    <string name="login_reauth_banner">Your sign-in expired. Sign in again so your tracking data can sync. Nothing recorded is lost.</string>
+
+    <!-- Consent -->
+    <string name="consent_title">Before you start</string>
+    <string name="consent_intro">FieldTrack shares your work location with %1$s. Please read how it works.</string>
+    <string name="consent_what_title">What is collected</string>
+    <string name="consent_what_body">Your location, battery level, network type, device status (such as GPS on or off) and a selfie when you punch in.</string>
+    <string name="consent_when_title">When</string>
+    <string name="consent_when_body">Only between Punch In and Punch Out. No location is collected when you are off duty. A notification is always shown while tracking is on.</string>
+    <string name="consent_who_title">Who sees it</string>
+    <string name="consent_who_body">Your admin and your manager in the company dashboard. You can see your own data in the app.</string>
+    <string name="consent_retention_title">How long it is kept</string>
+    <string name="consent_retention_body">As per company policy, then deleted. You can ask your admin about your data at any time.</string>
+    <string name="consent_checkbox">I have read this and I agree to location tracking during work hours.</string>
+    <string name="consent_agree">I agree</string>
+    <string name="consent_version">Notice version %1$s</string>
+
+    <!-- Permission wizard -->
+    <string name="wizard_step">Step %1$d of %2$d</string>
+    <string name="wizard_skip">Skip for now</string>
+    <string name="perm_location_title">Allow location</string>
+    <string name="perm_location_body">Needed to record your route while you are on duty. Choose \"While using the app\".</string>
+    <string name="perm_location_action">Allow location</string>
+    <string name="perm_precise_title">Turn on precise location</string>
+    <string name="perm_precise_body">Approximate location is not accurate enough for visits and distance. Turn on \"Precise\".</string>
+    <string name="perm_precise_action">Turn on precise</string>
+    <string name="perm_background_title">Allow all the time</string>
+    <string name="perm_background_body">So tracking continues when the screen is off. In the next screen open Permissions → Location and choose \"Allow all the time\". Tracking still only runs between Punch In and Punch Out.</string>
+    <string name="perm_background_action">Open location settings</string>
+    <string name="perm_notifications_title">Allow notifications</string>
+    <string name="perm_notifications_body">Android requires a visible notification while your location is shared. We also warn you if GPS is turned off.</string>
+    <string name="perm_notifications_action">Allow notifications</string>
+    <string name="perm_camera_title">Allow camera</string>
+    <string name="perm_camera_body">Used only for your punch-in selfie and visit photos. Photos are taken inside the app.</string>
+    <string name="perm_camera_action">Allow camera</string>
+    <string name="perm_battery_title">Remove battery restriction</string>
+    <string name="perm_battery_body">Your phone may stop tracking to save battery. Allow FieldTrack to run without battery restrictions.</string>
+    <string name="perm_battery_action">Allow</string>
+    <string name="perm_oem_title">Allow auto-start</string>
+    <string name="perm_oem_body">On %1$s phones, turn on Auto-start / Background activity for FieldTrack so tracking is not stopped.</string>
+    <string name="perm_oem_action">Open phone settings</string>
+    <string name="perm_oem_help">Step-by-step guide for your phone</string>
+    <string name="perm_oem_done">I have done this</string>
+    <string name="perm_gps_title">Turn on location services</string>
+    <string name="perm_gps_body">Turn on Location and \"Google Location Accuracy\" (or \"Improve accuracy\") in phone settings.</string>
+    <string name="perm_gps_action">Open location settings</string>
+    <string name="perm_denied_forever">Permission was denied. Open settings and allow it there.</string>
+
+    <!-- Checklist -->
+    <string name="checklist_title">Phone setup</string>
+    <string name="checklist_subtitle">All items must be green before you can punch in.</string>
+    <string name="checklist_item_location">Location permission</string>
+    <string name="checklist_item_precise">Precise location</string>
+    <string name="checklist_item_background">Location \"Allow all the time\"</string>
+    <string name="checklist_item_notifications">Notifications</string>
+    <string name="checklist_item_camera">Camera</string>
+    <string name="checklist_item_battery">No battery restriction</string>
+    <string name="checklist_item_oem">Auto-start (recommended)</string>
+    <string name="checklist_item_gps">Location services on</string>
+    <string name="checklist_fix">Fix</string>
+    <string name="checklist_summary_ok">Phone setup complete</string>
+    <string name="checklist_summary_bad">%1$d setup items need attention</string>
+
+    <!-- Home -->
+    <string name="home_greeting_morning">Good morning, %1$s</string>
+    <string name="home_greeting_afternoon">Good afternoon, %1$s</string>
+    <string name="home_greeting_evening">Good evening, %1$s</string>
+    <string name="home_shift">Today\'s shift: %1$s – %2$s</string>
+    <string name="home_off_duty">Off duty</string>
+    <string name="home_punch_in">Punch In</string>
+    <string name="home_punch_out">Punch Out</string>
+    <string name="home_last_7_days">Last 7 days</string>
+    <string name="home_on_duty_for">On duty for %1$s</string>
+    <string name="home_tracking_active">Tracking active</string>
+    <string name="home_gps_weak">GPS signal weak</string>
+    <string name="home_gps_off">Location is off – turn it on</string>
+    <string name="home_offline">Offline – data is saved on the phone</string>
+    <string name="home_tracking_stopped">Tracking stopped – tap to resume</string>
+    <string name="home_waiting_sync">%1$d points waiting to sync</string>
+    <string name="home_all_synced">All data synced</string>
+    <string name="home_km_today">Today</string>
+    <string name="home_visits_today">Visits</string>
+    <string name="home_duration">On duty</string>
+    <string name="home_check_in_client">Check In at Client</string>
+    <string name="home_check_out_client">Check Out from %1$s</string>
+    <string name="home_today_history">Today and history</string>
+    <string name="home_settings">Settings</string>
+    <string name="home_resume_tracking">Resume tracking</string>
+    <string name="home_update_banner">A new version is available</string>
+    <string name="home_reauth">Sign in again to sync</string>
+    <string name="home_local_estimate">(estimate)</string>
+    <string name="day_present">Present</string>
+    <string name="day_absent">Absent</string>
+
+    <!-- Punch -->
+    <string name="punch_in_title">Punch In selfie</string>
+    <string name="punch_out_title">Punch Out selfie</string>
+    <string name="face_no_face">Keep your face inside the frame</string>
+    <string name="face_multiple">Only one person should be in the photo</string>
+    <string name="face_look">Look at the camera</string>
+    <string name="face_blink">Now blink once</string>
+    <string name="face_passed">Great! Tap the button to take the photo</string>
+    <string name="punch_take_photo">Take photo</string>
+    <string name="punch_retake">Retake</string>
+    <string name="punch_getting_location">Getting your location… (up to 30 seconds)</string>
+    <string name="punch_location_weak">Location is not very accurate (%1$d m). Punch-in will be marked for review.</string>
+    <string name="punch_location_failed">Could not get your location. Go outside or near a window and try again.</string>
+    <string name="punch_submitting">Punching in…</string>
+    <string name="punch_success_in">You are on duty. Tracking has started.</string>
+    <string name="punch_success_out">You are off duty. Tracking has stopped.</string>
+    <string name="punch_queued">No internet. Your punch is saved and will be sent automatically.</string>
+    <string name="punch_out_confirm_title">Punch out now?</string>
+    <string name="punch_out_confirm_body">On duty: %1$s\nDistance: %2$s km\nVisits: %3$d</string>
+    <string name="punch_out_confirm">Punch Out</string>
+    <string name="punch_out_working">Punching out… Sending your data.</string>
+    <string name="punch_out_close_visit_first">Check out of your current client visit first.</string>
+    <string name="punch_blocked_setup">Finish phone setup before punching in.</string>
+    <string name="punch_blocked_mock">Fake location app detected. Uninstall it to punch in.</string>
+    <string name="punch_blocked_on_duty">You are already on duty.</string>
+    <string name="punch_camera_error">The camera could not start. Close other camera apps and try again.</string>
+
+    <!-- Visits -->
+    <string name="visit_check_in_title">Check in at client</string>
+    <string name="visit_nearby">Nearby clients</string>
+    <string name="visit_no_nearby">No known clients nearby. Add a new client.</string>
+    <string name="visit_new_client">New client</string>
+    <string name="visit_client_name">Client name</string>
+    <string name="visit_client_phone">Phone (10 digits, optional)</string>
+    <string name="visit_client_type">Type (shop, office…, optional)</string>
+    <string name="visit_note">Note (optional)</string>
+    <string name="visit_add_photo">Add photo</string>
+    <string name="visit_photo_added">Photo added</string>
+    <string name="visit_check_in">Check In</string>
+    <string name="visit_check_out_title">Check out</string>
+    <string name="visit_outcome">Outcome</string>
+    <string name="visit_check_out">Check Out</string>
+    <string name="visit_distance_m">%1$d m away</string>
+    <string name="visit_name_invalid">Name must be 2–100 characters</string>
+    <string name="visit_phone_invalid">Enter a 10-digit mobile number starting with 6–9</string>
+    <string name="visit_note_invalid">Note must be 500 characters or fewer</string>
+    <string name="visit_pick_client">Pick a client or add a new one</string>
+    <string name="visit_checked_in">Checked in at %1$s</string>
+    <string name="visit_checked_out">Checked out</string>
+    <string name="visit_outcome_interested">Interested</string>
+    <string name="visit_outcome_not_interested">Not interested</string>
+    <string name="visit_outcome_follow_up">Follow-up</string>
+    <string name="visit_outcome_order">Order</string>
+    <string name="visit_outcome_other">Other</string>
+    <string name="visit_take_photo">Take photo</string>
+    <string name="visit_photo_title">Visit photo</string>
+    <string name="visit_loading_nearby">Finding clients near you…</string>
+    <string name="visit_offline_nearby">You are offline. Add the client as new; it will sync later.</string>
+
+    <!-- Today / history -->
+    <string name="today_title">Today and history</string>
+    <string name="today_tab_today">Today</string>
+    <string name="today_tab_history">Last 30 days</string>
+    <string name="today_punch_in_at">Punched in at %1$s</string>
+    <string name="today_punch_out_at">Punched out at %1$s</string>
+    <string name="today_visit_at">%1$s · %2$s</string>
+    <string name="today_nothing">Nothing recorded today yet.</string>
+    <string name="history_empty">No attendance in the last 30 days.</string>
+    <string name="history_row">%1$s – %2$s · %3$s km</string>
+    <string name="history_open">On duty</string>
+    <string name="history_offline_error">Connect to the internet to see your history.</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_language">Language</string>
+    <string name="settings_language_system">Phone default</string>
+    <string name="settings_language_en">English</string>
+    <string name="settings_language_hi">हिन्दी (Hindi)</string>
+    <string name="settings_theme">Theme</string>
+    <string name="settings_theme_system">Phone default</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_checklist">Check phone setup</string>
+    <string name="settings_send_logs">Send logs to support</string>
+    <string name="settings_logs_sent">Log file ready to share</string>
+    <string name="settings_version">App version %1$s (%2$d)</string>
+    <string name="settings_logout">Sign out</string>
+    <string name="settings_logout_blocked">Punch out before signing out.</string>
+    <string name="settings_logout_confirm">Sign out of FieldTrack on this phone?</string>
+    <string name="settings_check_update">Check for updates</string>
+    <string name="settings_up_to_date">You have the latest version.</string>
+    <string name="settings_debug">Developer: server connection</string>
+    <string name="settings_signed_in_as">Signed in as %1$s (%2$s)</string>
+
+    <!-- Debug -->
+    <string name="debug_title">Server connection</string>
+    <string name="debug_base_url">Server URL (debug builds only)</string>
+    <string name="debug_build_url">Built-in URL: %1$s</string>
+    <string name="debug_check">Check /health/ready</string>
+    <string name="debug_result_ok">Server is ready</string>
+    <string name="debug_result_fail">Server not reachable: %1$s</string>
+    <string name="debug_reset">Use built-in URL</string>
+
+    <!-- Notification -->
+    <string name="notif_channel_tracking">On duty tracking</string>
+    <string name="notif_channel_alerts">Tracking problems</string>
+    <string name="notif_channel_updates">App updates</string>
+    <string name="notif_tracking_title">On duty – location shared with %1$s</string>
+    <string name="notif_tracking_text">On duty %1$s · %2$s</string>
+    <string name="notif_synced">all synced</string>
+    <string name="notif_pending">%1$d waiting to sync</string>
+    <string name="notif_open_app">Open app</string>
+    <string name="notif_check_in">Check in at client</string>
+    <string name="notif_stopped_title">Tracking stopped – tap to resume</string>
+    <string name="notif_stopped_text">You are still on duty. Open FieldTrack to resume tracking.</string>
+    <string name="notif_gps_off_title">Turn on location</string>
+    <string name="notif_gps_off_text">Location is off. Your route is not being recorded.</string>
+    <string name="notif_permission_title">Location permission removed</string>
+    <string name="notif_permission_text">Allow location \"all the time\" so your work route is recorded.</string>
+    <string name="notif_force_out_title">You were punched out</string>
+    <string name="notif_force_out_text">Your admin ended today\'s session. Tracking has stopped.</string>
+    <string name="notif_auto_out_text">Shift ended. You were punched out automatically.</string>
+    <string name="notif_update_title">FieldTrack update available</string>
+    <string name="notif_update_text">Open the app to install version %1$s.</string>
+    <string name="notif_reauth_title">Sign in again</string>
+    <string name="notif_reauth_text">Your data is saved on the phone. Sign in to sync it.</string>
+
+    <!-- Errors -->
+    <string name="error_INVALID_CREDENTIALS">Wrong employee code or password.</string>
+    <string name="error_ACCOUNT_LOCKED">Too many wrong attempts. Try again after some time or ask your admin.</string>
+    <string name="error_ACCOUNT_INACTIVE">Your account is not active. Contact your admin.</string>
+    <string name="error_DEVICE_NOT_BOUND">This account is linked to another phone. Ask your admin to reset the device.</string>
+    <string name="error_ALREADY_ON_DUTY">You are already on duty.</string>
+    <string name="error_SESSION_NOT_OPEN">Your duty session has ended. Punch in again to continue.</string>
+    <string name="error_MOCK_LOCATION">Fake location app detected. Uninstall it to punch in.</string>
+    <string name="error_APP_VERSION_UNSUPPORTED">Please update the app to continue.</string>
+    <string name="error_STORAGE_UNAVAILABLE">The server cannot save photos right now. Your punch is saved and will be retried.</string>
+    <string name="error_RATE_LIMITED">Too many requests. Please wait a minute and try again.</string>
+    <string name="error_VALIDATION_FAILED">Some details are not valid. Check and try again.</string>
+    <string name="error_CONSENT_REQUIRED">Please accept the tracking notice first.</string>
+    <string name="error_FACE_CHECK_FAILED">Face check failed. Take the selfie again.</string>
+    <string name="error_RISKY_DEVICE">This phone is not allowed by company policy. Contact your admin.</string>
+    <string name="error_SIGNATURE_MISMATCH">This copy of the app is not genuine. Install it from your company.</string>
+    <string name="error_INVALID_COORD">Your location is not valid. Try again outside.</string>
+    <string name="error_CONFLICT">Check out of your current visit first.</string>
+    <string name="error_FILE_TOO_LARGE">The photo is too large. Take it again.</string>
+    <string name="error_UNAUTHENTICATED">Please sign in again.</string>
+    <string name="error_NETWORK">No internet connection. Try again when you are online.</string>
+    <string name="error_GENERIC">Something went wrong. Please try again.</string>
+    <string name="error_tampered">This copy of FieldTrack has been modified and cannot run. Install the app from your company.</string>
+</resources>

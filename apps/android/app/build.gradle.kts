@@ -19,7 +19,9 @@ val keystoreProps = Properties().apply {
 
 android {
     namespace = "com.fieldtrack.app"
-    compileSdk = 36
+    compileSdk {
+        version = release(37) { minorApiLevel = 2 }
+    }
 
     defaultConfig {
         applicationId = "com.fieldtrack.app"
