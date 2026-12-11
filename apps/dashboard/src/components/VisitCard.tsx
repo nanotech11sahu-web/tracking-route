@@ -16,33 +16,37 @@ export interface VisitCardData {
   address: string | null;
 }
 
-const TONE_BG: Record<string, string> = {
-  good: 'color-mix(in srgb, var(--moving) 16%, transparent)',
-  accent: 'var(--accent-soft)',
-  warn: 'color-mix(in srgb, var(--warn) 22%, transparent)',
-  neutral: 'color-mix(in srgb, var(--ink) 8%, transparent)',
+const TONE_DOT: Record<string, string> = {
+  good: 'var(--moving)',
+  accent: 'var(--accent)',
+  warn: 'var(--warn)',
+  neutral: 'var(--offline)',
 };
 
-/** Compact, always-open card shown next to a visit pin on the map. */
+/**
+ * Card that stays open next to a visit pin. Small by default (shop, time, result) so the map stays readable;
+ * the selected visit expands to show purpose, follow-up, remarks and address.
+ */
 export function VisitCard({ v, active, onClick }: { v: VisitCardData; active?: boolean; onClick?: () => void }) {
   const tone = v.resultCode ? RESULT_TONE[v.resultCode] ?? 'neutral' : 'accent';
   return (
-    <div onClick={onClick} className={`w-56 cursor-pointer px-3 py-2 text-left text-xs leading-snug ${active ? 'ring-2 ring-accent rounded-[10px]' : ''}`}>
-      <div className="flex items-start justify-between gap-2">
-        <p className="text-[13px] font-semibold text-ink">{v.n ? `${v.n}. ` : ''}{v.business}</p>
-      </div>
-      {v.employee && <p className="text-ink-3">{v.employee}</p>}
-      <p className="mt-1 text-ink-2">
-        {time(v.checkInAt)} – {v.checkOutAt ? time(v.checkOutAt) : 'still there'}
-        {v.durationS !== null ? ` · ${duration(v.durationS)}` : ''}
+    <div onClick={onClick} className={`cursor-pointer px-2 py-1 text-left text-[11px] leading-tight ${active ? 'w-52' : 'max-w-44'}`}>
+      <p className="truncate text-xs font-semibold text-ink">{v.n ? `${v.n}. ` : ''}{v.business}</p>
+      <p className="flex items-center gap-1 whitespace-nowrap text-ink-2">
+        <span className="inline-block size-1.5 shrink-0 rounded-full" style={{ background: TONE_DOT[tone] }} aria-hidden />
+        {v.result ?? 'At the shop'}
       </p>
-      {v.purpose && <p className="text-ink-2">Purpose: {v.purpose}</p>}
-      <div className="mt-1 flex flex-wrap items-center gap-1">
-        <span className="rounded-full px-2 py-0.5 text-[11px] font-medium text-ink" style={{ background: TONE_BG[tone] }}>{v.result ?? 'At the shop'}</span>
-        {v.followUp && <span className="text-[11px] text-ink-2">Follow-up {v.followUp}</span>}
-      </div>
-      {v.remarks && <p className="mt-1 line-clamp-2 text-ink-2">“{v.remarks}”</p>}
-      {v.address && <p className="mt-1 line-clamp-1 text-ink-3">{v.address}</p>}
+      <p className="whitespace-nowrap text-ink-3">{time(v.checkInAt)}{v.durationS !== null ? ` · ${duration(v.durationS)}` : ''}</p>
+      {active && (
+        <div className="mt-1 space-y-0.5 border-t border-line pt-1 text-ink-2">
+          {v.employee && <p className="text-ink-3">{v.employee}</p>}
+          <p>{time(v.checkInAt)} – {v.checkOutAt ? time(v.checkOutAt) : 'still there'}</p>
+          {v.purpose && <p>Purpose: {v.purpose}</p>}
+          {v.followUp && <p>Follow-up: {v.followUp}</p>}
+          {v.remarks && <p className="line-clamp-3">“{v.remarks}”</p>}
+          {v.address && <p className="line-clamp-2 text-ink-3">{v.address}</p>}
+        </div>
+      )}
     </div>
   );
 }
