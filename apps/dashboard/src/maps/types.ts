@@ -29,6 +29,10 @@ export interface MarkerProps {
   html: string;
   size?: number;
   tooltip?: string;
+  /** A card that stays open on the map next to the marker (not on hover). */
+  card?: ReactNode;
+  /** Side of the marker the card opens on; vary it so nearby cards don't cover each other. */
+  cardSide?: 'top' | 'right' | 'bottom' | 'left';
   onClick?: () => void;
   zIndex?: number;
   glide?: boolean;

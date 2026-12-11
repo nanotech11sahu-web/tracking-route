@@ -150,3 +150,19 @@ body {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
   .ft-pin[data-status='ON_DUTY_MOVING']::after { display: none; }
 }
+
+/* Always-open visit cards on the maps */
+.leaflet-tooltip.ft-map-card {
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--raised);
+  color: var(--ink);
+  box-shadow: 0 1px 3px rgba(21, 33, 43, 0.06), 0 8px 24px rgba(21, 33, 43, 0.07);
+  white-space: normal;
+  font-family: inherit;
+}
+.leaflet-tooltip.ft-map-card::before { border-top-color: var(--raised); }
+.leaflet-tooltip-right.ft-map-card::before { border-right-color: var(--raised); }
+.leaflet-tooltip-left.ft-map-card::before { border-left-color: var(--raised); }
+.leaflet-tooltip-bottom.ft-map-card::before { border-bottom-color: var(--raised); }

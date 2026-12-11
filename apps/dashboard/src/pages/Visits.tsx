@@ -14,6 +14,7 @@ import { useLive } from '@/stores/live';
 import { useUi } from '@/stores/ui';
 import { MapMarker, MapView, type MapHandle } from '@/maps';
 import { DataTable, SearchInput } from '@/components/DataTable';
+import { VisitCard } from '@/components/VisitCard';
 import { Badge, Button, Drawer, Empty, IconButton, Input, Page, PageHeader, Segmented, Select, Switch } from '@/components/ui';
 
 type State = 'all' | 'open' | 'closed';
@@ -36,6 +37,7 @@ export function VisitsPage() {
   const [flagged, setFlagged] = useState(false);
   const [search, setSearch] = useState('');
   const [view, setView] = useState<'table' | 'map'>('table');
+  const [cards, setCards] = useState(true);
   const [openId, setOpenId] = useState<string | null>(null);
   const [photo, setPhoto] = useState<string | null>(null);
   const live = useLive((s) => s.employees);
@@ -77,13 +79,17 @@ export function VisitsPage() {
     void api.download('/admin/visits/export.xlsx' + qs({ ...rest, flagged })).catch((e: Error) => toast.error(e.message));
   };
 
+  const gps = (lat: number | null, lng: number | null) =>
+    lat !== null && lng !== null ? (
+      <a href={mapsLink(lat, lng)} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()} className="whitespace-nowrap text-xs text-accent tabular-nums hover:underline">
+        {lat.toFixed(5)}, {lng.toFixed(5)}
+      </a>
+    ) : '—';
+
+  // Same order as the visit form: employee, client, date, check-in time/GPS/address/photo, purpose, check-out time/GPS, duration, result, follow-up, remarks.
   const columns = useMemo<Array<ColumnDef<Visit, unknown>>>(() => [
     {
-      accessorKey: 'checkInAt', header: 'Date',
-      cell: ({ row }) => <span className="whitespace-nowrap">{day(row.original.checkInAt)}</span>,
-    },
-    {
-      accessorKey: 'employeeName', header: 'Employee',
+      accessorKey: 'employeeName', header: 'Employee name & code',
       cell: ({ row }) => (
         <div className="flex flex-col whitespace-nowrap">
           <span>{row.original.employeeName}</span>
@@ -92,37 +98,42 @@ export function VisitsPage() {
       ),
     },
     {
-      id: 'business', header: 'Business', accessorFn: name,
+      id: 'business', header: 'Client name', accessorFn: name,
       cell: ({ row }) => (
         <div className="flex min-w-40 flex-col">
           <span className="font-medium">{name(row.original)}</span>
-          {(row.original.businessMobile || row.original.businessContact) && <span className="text-xs text-ink-3">{[row.original.businessContact, row.original.businessMobile].filter(Boolean).join(' · ')}</span>}
+          {(row.original.businessMobile || row.original.businessContact) && <span className="text-xs text-ink-3">{[row.original.businessContact !== name(row.original) ? row.original.businessContact : null, row.original.businessMobile].filter(Boolean).join(' · ')}</span>}
         </div>
       ),
     },
-    { accessorKey: 'purpose', header: 'Purpose', cell: ({ row }) => purposeLabel(row.original.purpose) ?? '—' },
-    { id: 'in', header: 'Check-in', accessorFn: (v) => v.checkInAt, cell: ({ row }) => <span className="whitespace-nowrap tabular-nums">{time(row.original.checkInAt)}</span> },
-    { id: 'out', header: 'Check-out', accessorFn: (v) => v.checkOutAt ?? '', cell: ({ row }) => (row.original.checkOutAt ? <span className="whitespace-nowrap tabular-nums">{time(row.original.checkOutAt)}</span> : <Badge tone="accent">At the shop</Badge>) },
-    { accessorKey: 'durationS', header: 'Duration', cell: ({ row }) => (row.original.durationS !== null ? <span className="whitespace-nowrap">{duration(row.original.durationS)}</span> : '—') },
+    { id: 'date', header: 'Visit date', accessorFn: (v) => v.checkInAt, cell: ({ row }) => <span className="whitespace-nowrap">{day(row.original.checkInAt)}</span> },
+    { id: 'in', header: 'Check-in time', accessorFn: (v) => v.checkInAt, cell: ({ row }) => <span className="whitespace-nowrap tabular-nums">{time(row.original.checkInAt)}</span> },
+    { id: 'inGps', header: 'Check-in GPS', enableSorting: false, cell: ({ row }) => gps(row.original.checkInLat, row.original.checkInLng) },
+    { accessorKey: 'checkInAddress', header: 'Check-in address', enableSorting: false, cell: ({ row }) => <span className="line-clamp-2 min-w-48 text-xs text-ink-2">{row.original.checkInAddress ?? 'Finding address…'}</span> },
     {
-      id: 'result', header: 'Result', accessorFn: (v) => v.result ?? v.outcome ?? '',
+      id: 'photo', header: 'Check-in photo', enableSorting: false,
+      cell: ({ row }) => (row.original.photoKeys.length > 0 ? <IconButton label="View check-in photo" onClick={(e) => { e.stopPropagation(); setPhoto(row.original.photoKeys[0]); }}><ImageIcon className="size-4" /></IconButton> : '—'),
+    },
+    { accessorKey: 'purpose', header: 'Visit purpose', cell: ({ row }) => <span className="whitespace-nowrap">{purposeLabel(row.original.purpose) ?? '—'}</span> },
+    { id: 'out', header: 'Check-out time', accessorFn: (v) => v.checkOutAt ?? '', cell: ({ row }) => (row.original.checkOutAt ? <span className="whitespace-nowrap tabular-nums">{time(row.original.checkOutAt)}</span> : <Badge tone="accent">At the shop</Badge>) },
+    { id: 'outGps', header: 'Check-out GPS', enableSorting: false, cell: ({ row }) => gps(row.original.checkOutLat, row.original.checkOutLng) },
+    { accessorKey: 'durationS', header: 'Total duration', cell: ({ row }) => (row.original.durationS !== null ? <span className="whitespace-nowrap">{duration(row.original.durationS)}</span> : '—') },
+    {
+      id: 'result', header: 'Visit result', accessorFn: (v) => v.result ?? v.outcome ?? '',
       cell: ({ row }) => {
         const l = resultLabel(row.original.result, row.original.outcome);
         return l ? <Badge tone={RESULT_TONE[row.original.result ?? row.original.outcome ?? ''] ?? 'neutral'}>{l}</Badge> : '—';
       },
     },
     {
-      accessorKey: 'followUpDate', header: 'Follow-up',
+      accessorKey: 'followUpDate', header: 'Follow-up date',
       cell: ({ row }) => {
         const d = row.original.followUpDate;
         if (!d) return '—';
-        return <span className={d <= istToday() ? 'font-medium text-crit' : ''}>{day(d)}</span>;
+        return <span className={`whitespace-nowrap ${d <= istToday() ? 'font-medium text-crit' : ''}`}>{day(d)}</span>;
       },
     },
-    {
-      id: 'photo', header: () => <span className="sr-only">Photo</span>,
-      cell: ({ row }) => row.original.photoKeys.length > 0 && <IconButton label="View check-in photo" onClick={(e) => { e.stopPropagation(); setPhoto(row.original.photoKeys[0]); }}><ImageIcon className="size-4" /></IconButton>,
-    },
+    { accessorKey: 'remarks', header: 'Remarks', enableSorting: false, cell: ({ row }) => <span className="line-clamp-2 min-w-48 text-xs text-ink-2">{row.original.remarks || '—'}</span> },
   ], []);
 
   return (
@@ -162,6 +173,7 @@ export function VisitsPage() {
         </Select>
         <Segmented label="Visit state" value={state} onChange={setState} options={[{ value: 'all', label: 'All' }, { value: 'open', label: 'At the shop' }, { value: 'closed', label: 'Completed' }]} />
         <label className="flex items-center gap-2 text-sm"><Switch checked={flagged} onChange={setFlagged} label="Flagged only" />Flagged only</label>
+        {view === 'map' && <label className="flex items-center gap-2 text-sm"><Switch checked={cards} onChange={setCards} label="Visit details on map" />Visit details on map</label>}
         {filtered && <Button size="sm" variant="ghost" onClick={reset}>Clear filters</Button>}
       </div>
 
@@ -184,7 +196,9 @@ export function VisitsPage() {
               {data.map((v, i) => (
                 <MapMarker key={v.id} position={[v.checkInLat, v.checkInLng]} glide={false} size={v.id === openId ? 30 : 24} zIndex={v.id === openId ? 1000 : 0}
                   html={pinHtml(data.length - i, v.open ? 'var(--moving)' : 'var(--accent)', v.id === openId)}
-                  tooltip={`${name(v)} · ${v.employeeName} · ${day(v.checkInAt)} ${time(v.checkInAt)}${resultLabel(v.result, v.outcome) ? ' · ' + resultLabel(v.result, v.outcome) : ''}`}
+                  tooltip={`${name(v)} · ${v.employeeName} · ${day(v.checkInAt)} ${time(v.checkInAt)}`}
+                  cardSide={(['top', 'right', 'bottom', 'left'] as const)[i % 4]}
+                  card={cards ? <VisitCard active={v.id === openId} onClick={() => setOpenId(v.id)} v={{ n: data.length - i, business: name(v), employee: `${v.employeeName} (${v.employeeCode})`, checkInAt: v.checkInAt, checkOutAt: v.checkOutAt, durationS: v.durationS, purpose: purposeLabel(v.purpose), result: resultLabel(v.result, v.outcome), resultCode: v.result ?? v.outcome, followUp: v.followUpDate ? day(v.followUpDate) : null, remarks: v.remarks, address: v.checkInAddress }} /> : undefined}
                   onClick={() => setOpenId(v.id)} />
               ))}
             </MapView>

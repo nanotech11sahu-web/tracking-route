@@ -53,7 +53,7 @@ const MapView = forwardRef<MapHandle, MapViewProps>(({ center, zoom, className, 
   </APIProvider>
 ));
 
-function MapMarker({ position, html, tooltip, onClick, zIndex, glide: shouldGlide = true, draggable, onDragEnd }: MarkerProps) {
+function MapMarker({ position, html, tooltip, card, cardSide: _side, onClick, zIndex, glide: shouldGlide = true, draggable, onDragEnd }: MarkerProps) {
   const [pos, setPos] = useState<LatLng>(position);
   const last = useRef<LatLng>(position);
   const [hover, setHover] = useState(false);
@@ -76,7 +76,12 @@ function MapMarker({ position, html, tooltip, onClick, zIndex, glide: shouldGlid
       >
         <div dangerouslySetInnerHTML={{ __html: html }} />
       </AdvancedMarker>
-      {tooltip && hover && (
+      {card && (
+        <InfoWindow position={{ lat: pos[0], lng: pos[1] }} headerDisabled disableAutoPan pixelOffset={[0, -24]}>
+          {card}
+        </InfoWindow>
+      )}
+      {!card && tooltip && hover && (
         <InfoWindow position={{ lat: pos[0], lng: pos[1] }} headerDisabled pixelOffset={[0, -24]}>
           {tooltip}
         </InfoWindow>

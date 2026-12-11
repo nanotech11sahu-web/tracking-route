@@ -37,7 +37,7 @@ const MapView = forwardRef<MapHandle, MapViewProps>(({ center, zoom, className, 
   </MapContainer>
 ));
 
-function MapMarker({ position, html, size = 36, tooltip, onClick, zIndex, glide: shouldGlide = true, draggable, onDragEnd }: MarkerProps) {
+function MapMarker({ position, html, size = 36, tooltip, card, cardSide = 'top', onClick, zIndex, glide: shouldGlide = true, draggable, onDragEnd }: MarkerProps) {
   const ref = useRef<L.Marker>(null);
   const last = useRef<LatLng>(position);
   const icon = useMemo(() => L.divIcon({ className: 'ft-marker', html, iconSize: [size, size], iconAnchor: [size / 2, size / 2] }), [html, size]);
@@ -59,7 +59,11 @@ function MapMarker({ position, html, size = 36, tooltip, onClick, zIndex, glide:
       keyboard
       eventHandlers={{ click: () => onClick?.(), dragend: (e) => { const ll = (e.target as L.Marker).getLatLng(); onDragEnd?.(ll.lat, ll.lng); } }}
     >
-      {tooltip && <Tooltip direction="top" offset={[0, -size / 2]}>{tooltip}</Tooltip>}
+      {card ? (
+        <Tooltip permanent interactive direction={cardSide} offset={cardSide === 'top' ? [0, -size / 2 - 2] : cardSide === 'bottom' ? [0, size / 2 + 2] : cardSide === 'left' ? [-size / 2 - 2, 0] : [size / 2 + 2, 0]} className="ft-map-card">{card}</Tooltip>
+      ) : (
+        tooltip && <Tooltip direction="top" offset={[0, -size / 2]}>{tooltip}</Tooltip>
+      )}
     </Marker>
   );
 }

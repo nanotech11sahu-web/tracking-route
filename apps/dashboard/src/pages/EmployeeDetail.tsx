@@ -14,6 +14,7 @@ import { useUi } from '@/stores/ui';
 import { liveSocket } from '@/lib/socket';
 import { Badge, Button, Confirm, cx, Empty, ErrorState, IconButton, Page, Skeleton, StatusPill, Tip } from '@/components/ui';
 import { purposeLabel, resultLabel } from '@/lib/visits';
+import { VisitCard } from '@/components/VisitCard';
 import { dotHtml } from './live/markers';
 
 const SPEED_RAMP = ['#9fd8db', '#4fb8bd', '#0b6e75', '#05383c'];
@@ -273,16 +274,16 @@ function SessionView({ sessionId }: { sessionId: string }) {
                 return null;
               })}
               {items.filter((it) => it.kind === 'VISIT').map((it, n) => {
-                const c = it.data as { client?: string; lat?: number; lng?: number; result?: string | null; outcome?: string | null; purpose?: string | null; durationS?: number | null };
+                const c = it.data as { client?: string; lat?: number; lng?: number; result?: string | null; outcome?: string | null; purpose?: string | null; durationS?: number | null; followUpDate?: string | null; remarks?: string | null; address?: string | null };
                 const v = items.indexOf(it);
                 const pos = c.lat != null && c.lng != null ? { lat: c.lat, lng: c.lng } : pts.find((p) => p.t >= new Date(it.at).getTime()) ?? pts[pts.length - 1];
                 if (!pos) return null;
                 const hl = hoverIdx === v || activeIdx === v;
                 const label = resultLabel(c.result ?? null, c.outcome);
                 const color = it.endAt ? 'var(--accent)' : 'var(--moving)';
-                const name = String(c.client ?? 'Visit').replace(/[<>&"]/g, '');
-                const html = `<div style="display:flex;align-items:center;gap:4px;transform:translate(0,0)"><div style="display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:${color};color:white;font-weight:700;font-size:12px;border:2px solid white;box-shadow:0 1px 3px rgba(0,0,0,.25)">${n + 1}</div>${hl ? `<div style="white-space:nowrap;background:var(--raised);border:1px solid var(--line-strong);border-radius:6px;padding:2px 6px;font-size:12px;font-weight:600;color:var(--ink)">${name}</div>` : ''}</div>`;
-                return <MapMarker key={'v' + it.data.id} position={[pos.lat, pos.lng]} glide={false} size={26} zIndex={hl ? 960 : 700} html={html} tooltip={`${n + 1}. ${c.client} · ${time(it.at)}${it.endAt ? '–' + time(it.endAt) : ' (still there)'}${label ? ' · ' + label : ''}`} onClick={() => setHoverIdx(v)} />;
+                const html = `<div style="display:flex;align-items:center;gap:4px;transform:translate(0,0)"><div style="display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:${color};color:white;font-weight:700;font-size:12px;border:2px solid white;box-shadow:0 1px 3px rgba(0,0,0,.25)">${n + 1}</div></div>`;
+                const card = <VisitCard active={hl} onClick={() => setHoverIdx(v)} v={{ n: n + 1, business: String(c.client ?? 'Visit'), checkInAt: it.at, checkOutAt: it.endAt ?? null, durationS: c.durationS ?? null, purpose: purposeLabel(c.purpose ?? null), result: label, resultCode: c.result ?? c.outcome ?? null, followUp: c.followUpDate ? day(c.followUpDate) : null, remarks: c.remarks ?? null, address: c.address ?? null }} />;
+                return <MapMarker key={'v' + it.data.id} position={[pos.lat, pos.lng]} glide={false} size={26} zIndex={hl ? 960 : 700} html={html} card={card} cardSide={(['top', 'right', 'bottom', 'left'] as const)[n % 4]} tooltip={`${n + 1}. ${c.client}`} onClick={() => setHoverIdx(v)} />;
               })}
               {playhead && <MapMarker position={playhead} glide={false} size={22} zIndex={1000} html={`<div class="ft-pin" data-status="ON_DUTY_MOVING" style="width:22px;height:22px;font-size:0"></div>`} />}
               {hoverIdx !== null && items[hoverIdx]?.data.lat != null && <MapCircle center={[items[hoverIdx].data.lat as number, items[hoverIdx].data.lng as number]} radiusM={80} color="var(--accent)" />}
