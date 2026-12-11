@@ -5,8 +5,8 @@ name: Test and deploy
 #
 # One-time setup in GitHub -> Settings -> Secrets and variables -> Actions:
 #   Secret   GDDY_PAT     GoDaddy personal access token (https://developer.godaddy.com/en/personal-access-token)
-#   Variable GDDY_APP_ID  The app id from `gddy hosting app list`, e.g. NODEJS-abc123xyz
-# Without them the tests still run and the deploy step is skipped.
+#   Variable GDDY_APP_ID  Optional; defaults to dmttbq1ua4 (the id in the app's GoDaddy URL)
+# Without GDDY_PAT the tests still run and the deploy step is skipped.
 
 on:
   push:
@@ -56,15 +56,15 @@ jobs:
     runs-on: ubuntu-latest
     env:
       GDDY_PAT: ${{ secrets.GDDY_PAT }}
-      APP_ID: ${{ vars.GDDY_APP_ID }}
+      APP_ID: ${{ vars.GDDY_APP_ID || 'dmttbq1ua4' }}
       REPO: ${{ github.repository }}
       BRANCH: ${{ github.ref_name }}
     steps:
       - name: Check deploy settings
         id: cfg
         run: |
-          if [ -z "$GDDY_PAT" ] || [ -z "$APP_ID" ]; then
-            echo "::warning::GDDY_PAT secret or GDDY_APP_ID variable is not set; skipping deploy."
+          if [ -z "$GDDY_PAT" ]; then
+            echo "::warning::GDDY_PAT secret is not set, so nothing was deployed. Add it in Settings > Secrets and variables > Actions."
             echo "ready=false" >> "$GITHUB_OUTPUT"
           else
             echo "ready=true" >> "$GITHUB_OUTPUT"
@@ -76,35 +76,39 @@ jobs:
           curl -fsSL https://github.com/godaddy/cli/releases/latest/download/install.sh | bash
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
-      - name: Pull ${{ github.ref_name }} into the app
+      - name: Pull ${{ github.ref_name }} into the app (PREVIEW)
         if: steps.cfg.outputs.ready == 'true'
         run: |
           gddy --version
-          gddy hosting app get --app-id "$APP_ID"
-          gddy hosting source github --app-id "$APP_ID" --repo "$REPO" --branch "$BRANCH" | tee source.txt
-          IMPORT_ID=$(grep -oiE 'import[_ -]?id["]?[:= ]+["]?[A-Za-z0-9_-]+' source.txt | head -1 | grep -oE '[A-Za-z0-9_-]+$' || true)
-          if [ -n "$IMPORT_ID" ]; then
-            for i in $(seq 1 60); do
-              OUT=$(gddy hosting source status --app-id "$APP_ID" --import-id "$IMPORT_ID" || true)
-              echo "$OUT" | tail -3
-              echo "$OUT" | grep -qiE 'COMPLETED|SUCCEEDED' && break
-              echo "$OUT" | grep -qiE 'FAILED|ERROR' && { echo "::error::Source import failed"; exit 1; }
-              sleep 10
-            done
-          fi
+          gddy hosting source github --app-id "$APP_ID" --repo "$REPO" --branch "$BRANCH" | tee source.json
+          IMPORT_ID=$(python3 .github/gddy_field.py source.json import-id id)
+          [ -n "$IMPORT_ID" ] || { echo "::error::No import id in the CLI output"; exit 1; }
+          for i in $(seq 1 90); do
+            gddy hosting source status --app-id "$APP_ID" --import-id "$IMPORT_ID" > status.json || true
+            ST=$(python3 .github/gddy_field.py status.json status | tr a-z A-Z)
+            echo "import $IMPORT_ID: ${ST:-unknown}"
+            case "$ST" in
+              COMPLETED|SUCCEEDED|SUCCESS) exit 0 ;;
+              FAILED|ERROR|CANCELLED) cat status.json; echo "::error::Source import failed"; exit 1 ;;
+            esac
+            sleep 10
+          done
+          echo "::error::Import still running after 15 minutes"; exit 1
 
-      - name: Publish
+      - name: Publish to live
         if: steps.cfg.outputs.ready == 'true'
         run: |
-          gddy hosting deployment publish --app-id "$APP_ID" | tee publish.txt
-          DEP_ID=$(grep -oiE 'deployment[_ -]?id["]?[:= ]+["]?[A-Za-z0-9_-]+' publish.txt | head -1 | grep -oE '[A-Za-z0-9_-]+$' || true)
-          if [ -n "$DEP_ID" ]; then
-            for i in $(seq 1 60); do
-              OUT=$(gddy hosting deployment get --app-id "$APP_ID" --deployment-id "$DEP_ID" || true)
-              echo "$OUT" | tail -3
-              echo "$OUT" | grep -qiE 'COMPLETED|SUCCEEDED' && exit 0
-              echo "$OUT" | grep -qiE 'FAILED|ERROR' && { echo "::error::Publish failed"; gddy hosting log list --app-id "$APP_ID" --variant PUBLISH --level ERROR || true; exit 1; }
-              sleep 10
-            done
-            echo "::warning::Publish still running after 10 minutes; check the GoDaddy dashboard."
-          fi
+          gddy hosting deployment publish --app-id "$APP_ID" | tee publish.json
+          DEP_ID=$(python3 .github/gddy_field.py publish.json deployment-id deploymentId id)
+          [ -n "$DEP_ID" ] || { echo "::warning::No deployment id in the CLI output; check the GoDaddy dashboard."; exit 0; }
+          for i in $(seq 1 90); do
+            gddy hosting deployment get --app-id "$APP_ID" --deployment-id "$DEP_ID" > dep.json || true
+            ST=$(python3 .github/gddy_field.py dep.json status | tr a-z A-Z)
+            echo "deployment $DEP_ID: ${ST:-unknown}"
+            case "$ST" in
+              COMPLETED|SUCCEEDED|SUCCESS|ACTIVE|LIVE) exit 0 ;;
+              FAILED|ERROR|CANCELLED) cat dep.json; echo "::error::Publish failed"; exit 1 ;;
+            esac
+            sleep 10
+          done
+          echo "::warning::Publish still running after 15 minutes; check the GoDaddy dashboard."
