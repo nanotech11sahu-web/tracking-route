@@ -94,7 +94,7 @@ jobs:
           echo "Using app $APP_ID"
           echo "APP_ID=$APP_ID" >> "$GITHUB_ENV"
           gddy hosting source github --app-id "$APP_ID" --repo "$REPO" --branch "$BRANCH" | tee source.json
-          IMPORT_ID=$(python3 .github/gddy_field.py source.json import-id id)
+          IMPORT_ID=$(python3 .github/gddy_field.py source.json importId import-id id)
           [ -n "$IMPORT_ID" ] || { echo "::error::No import id in the CLI output"; exit 1; }
           for i in $(seq 1 90); do
             gddy hosting source status --app-id "$APP_ID" --import-id "$IMPORT_ID" > status.json || true
@@ -112,7 +112,7 @@ jobs:
         if: steps.cfg.outputs.ready == 'true'
         run: |
           gddy hosting deployment publish --app-id "$APP_ID" | tee publish.json
-          DEP_ID=$(python3 .github/gddy_field.py publish.json deployment-id deploymentId id)
+          DEP_ID=$(python3 .github/gddy_field.py publish.json deploymentId deployment-id id)
           [ -n "$DEP_ID" ] || { echo "::warning::No deployment id in the CLI output; check the GoDaddy dashboard."; exit 0; }
           for i in $(seq 1 90); do
             gddy hosting deployment get --app-id "$APP_ID" --deployment-id "$DEP_ID" > dep.json || true
