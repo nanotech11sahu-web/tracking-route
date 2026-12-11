@@ -247,6 +247,8 @@ function ImportDrawer({ open, onOpenChange, onDone }: { open: boolean; onOpenCha
       return api.post<ImportJob>('/admin/businesses/import', fd);
     },
     onSuccess: (r) => {
+      toast.success(`${r.fileName} uploaded`, { description: 'Saving the businesses now. Watch the progress here.' });
+      finished.current = null;
       setJobId(r.id);
       setFile(null);
       if (input.current) input.current.value = '';
@@ -264,6 +266,7 @@ function ImportDrawer({ open, onOpenChange, onDone }: { open: boolean; onOpenCha
       return;
     }
     setFile(f);
+    if (f && !running) upload.mutate(f);
   };
   const pct = j && j.totalRows ? Math.round((j.processedRows / j.totalRows) * 100) : 0;
 
@@ -276,7 +279,7 @@ function ImportDrawer({ open, onOpenChange, onDone }: { open: boolean; onOpenCha
       footer={
         <>
           <Button onClick={() => onOpenChange(false)}>{running ? 'Close (keeps running)' : 'Close'}</Button>
-          <Button variant="primary" disabled={!file || running} busy={upload.isPending} onClick={() => file && upload.mutate(file)}><Upload className="size-4" />Upload</Button>
+          {file && !upload.isPending && !running && <Button variant="primary" onClick={() => upload.mutate(file)}><Upload className="size-4" />Try again</Button>}
         </>
       }
     >
@@ -287,15 +290,21 @@ function ImportDrawer({ open, onOpenChange, onDone }: { open: boolean; onOpenCha
           <div><Button size="sm" onClick={() => void api.download('/admin/businesses/template.xlsx').catch((e: Error) => toast.error(e.message))}><FileSpreadsheet className="size-4" />Download template</Button></div>
         </li>
         <li className="grid gap-2">
-          <p className="font-medium">2. Choose the filled-in file and upload</p>
+          <p className="font-medium">2. Choose the filled-in file</p>
           <label
             className="flex cursor-pointer flex-col items-center gap-2 rounded-lg border border-dashed border-line-strong p-6 text-center text-sm text-ink-2 hover:border-accent"
             onDragOver={(e) => e.preventDefault()}
             onDrop={(e) => { e.preventDefault(); pick(e.dataTransfer.files[0] ?? null); }}
           >
             <FileSpreadsheet className="size-6 text-ink-3" aria-hidden />
-            {file ? <span className="font-medium text-ink">{file.name}</span> : <span>Drop the .xlsx file here, or click to choose</span>}
-            <input ref={input} type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" className="sr-only" onChange={(e) => pick(e.target.files?.[0] ?? null)} />
+            {upload.isPending ? (
+              <span className="font-medium text-ink">Uploading {file?.name}…</span>
+            ) : running ? (
+              <span className="font-medium text-ink">Saving {j?.fileName}… see progress below</span>
+            ) : (
+              <span>Drop the .xlsx file here, or click to choose. The upload starts by itself.</span>
+            )}
+            <input ref={input} disabled={upload.isPending || running} type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" className="sr-only" onChange={(e) => pick(e.target.files?.[0] ?? null)} />
           </label>
           {error && <p className="text-sm text-crit" role="alert">{error}</p>}
           <p className="text-xs text-ink-3">The file is checked and saved in the background in batches. You can close this panel; you'll get a message when it's done.</p>

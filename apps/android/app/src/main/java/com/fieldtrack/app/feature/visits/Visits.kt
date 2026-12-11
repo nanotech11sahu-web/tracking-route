@@ -359,7 +359,7 @@ private fun AddStep(state: VisitUiState, vm: VisitViewModel) {
             PrimaryButton(stringResource(R.string.visit_save_shop), onClick = {
                 touched = true
                 if (nameOk && contactOk && mobileOk) vm.addBusiness(name, contact, same, mobile, address)
-            }, loading = state.working, enabled = !state.locating || state.detectedAddress != null || !state.working)
+            }, loading = state.working)
             if (state.locating) Text(stringResource(R.string.visit_waiting_gps), style = MaterialTheme.typography.bodySmall, color = status.warn, modifier = Modifier.padding(top = 6.dp))
         }
     }
