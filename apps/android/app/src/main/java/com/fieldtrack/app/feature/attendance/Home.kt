@@ -76,6 +76,7 @@ import com.fieldtrack.app.ui.components.PrimaryButton
 import com.fieldtrack.app.ui.components.SectionCard
 import com.fieldtrack.app.ui.components.StatusBanner
 import com.fieldtrack.app.ui.theme.LocalStatusColors
+import com.fieldtrack.app.ui.theme.LocalSurfaces
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -132,6 +133,7 @@ class HomeViewModel @Inject constructor(
         viewModelScope.launch {
             session.value?.let { localKm.value = KmEstimator.totalMetres(pointDao.kmPoints(it.clientSessionId)) }
             attendance.today()
+            if (session.value != null) runCatching { visitsRepo.syncCurrent() }
             val history = attendance.history(7)
             if (history is ApiResult.Success) {
                 val zone = ZoneId.systemDefault()
@@ -377,7 +379,13 @@ private fun OnDuty(
     if (openVisit == null) {
         PrimaryButton(stringResource(R.string.home_check_in_client), onClick = onVisitIn)
     } else {
-        PrimaryButton(stringResource(R.string.home_check_out_client, openVisit.clientName), onClick = onVisitOut, containerColor = status.warn)
+        SectionCard(container = LocalSurfaces.current.accentSoft, borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)) {
+            Text(stringResource(R.string.home_at_shop), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+            Text(openVisit.clientName, style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(R.string.visit_since, TimeUtil.formatClock(openVisit.checkInAt), TimeUtil.formatDuration(now - openVisit.checkInAt)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.height(4.dp))
+            PrimaryButton(stringResource(R.string.visit_check_out), onClick = onVisitOut)
+        }
     }
     Spacer(Modifier.height(8.dp))
     BigActionButton(stringResource(R.string.home_punch_out), Icons.Filled.ExitToApp, onPunchOut, status.bad, status.onBad, loading = busy)

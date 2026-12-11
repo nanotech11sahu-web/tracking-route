@@ -11,7 +11,7 @@ plugins {
 fun prop(name: String, default: String = ""): String = providers.gradleProperty(name).orNull ?: default
 fun quoted(value: String) = "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
 
-val localBaseUrl = prop("ftLocalBaseUrl", "http://192.168.29.119:3000/api/v1/")
+val localBaseUrl = prop("ftLocalBaseUrl", "https://tracking.indiapmc.com/api/v1/")
 val keystoreProps = Properties().apply {
     val f = rootProject.file("keystore.properties")
     if (f.exists()) f.inputStream().use { load(it) }

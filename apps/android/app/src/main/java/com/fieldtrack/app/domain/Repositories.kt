@@ -11,7 +11,9 @@ import com.fieldtrack.app.core.device.DeviceIdentity
 import com.fieldtrack.app.core.device.DeviceStateCollector
 import com.fieldtrack.app.core.network.ApiError
 import com.fieldtrack.app.core.network.ApiResult
-import com.fieldtrack.app.core.network.ClientDto
+import com.fieldtrack.app.core.network.BusinessDto
+import com.fieldtrack.app.core.network.BusinessSearchResult
+import com.fieldtrack.app.core.network.NewBusinessRequest
 import com.fieldtrack.app.core.network.ConsentRequest
 import com.fieldtrack.app.core.network.FcmTokenRequest
 import com.fieldtrack.app.core.network.FieldTrackApi
@@ -164,8 +166,6 @@ class AttendanceRepository @Inject constructor(
     }
 }
 
-data class NewClient(val name: String, val phone: String?, val type: String?)
-
 @Singleton
 class VisitRepository @Inject constructor(
     private val api: FieldTrackApi,
@@ -184,7 +184,24 @@ class VisitRepository @Inject constructor(
 
     suspend fun currentFix(): android.location.Location? = collector.bestFix(50f, 20_000)
 
-    suspend fun nearby(lat: Double, lng: Double): ApiResult<List<ClientDto>> = safeCall { api.clients(lat, lng, null) }
+    /** Search the company's businesses; with blank text the server returns the ones this employee visited lately. */
+    suspend fun search(text: String): ApiResult<BusinessSearchResult> = safeCall { api.searchBusinesses(text.trim().ifBlank { null }) }
+
+    /** Saves a shop the employee is standing at. Location is taken from the phone; the server fills the address if it is blank. */
+    suspend fun addBusiness(name: String, contactName: String, sameAsName: Boolean, mobile: String, address: String, fix: android.location.Location): ApiResult<BusinessDto> =
+        safeCall {
+            api.createBusiness(
+                NewBusinessRequest(
+                    name = name.trim(),
+                    contactName = contactName.trim().takeUnless { sameAsName || it.isBlank() },
+                    sameAsName = sameAsName,
+                    mobile = mobile.trim(),
+                    address = address.trim().takeIf { it.isNotBlank() }?.take(255),
+                    lat = Geo.round7(fix.latitude),
+                    lng = Geo.round7(fix.longitude),
+                ),
+            )
+        }
 
     sealed interface Outcome {
         data class Ok(val queued: Boolean) : Outcome
@@ -192,45 +209,70 @@ class VisitRepository @Inject constructor(
         data class Failed(val error: ApiError) : Outcome
     }
 
-    suspend fun checkIn(client: ClientDto?, newClient: NewClient?, note: String?, photo: File?, fix: android.location.Location?): Outcome {
+    /**
+     * Brings the local open visit in line with the server, e.g. after reinstalling or when the office closed the day.
+     * Only runs when nothing is waiting to upload, so a queued check-in or check-out is never overwritten.
+     */
+    suspend fun syncCurrent() {
+        if (actions.pending().isNotEmpty()) return
+        val r = safeCall { api.currentVisit() }
+        if (r !is ApiResult.Success) return
+        val server = r.data.visit
+        val local = visits.openVisitNow()
+        if (server == null) {
+            if (local?.serverVisitId != null) visits.setState(local.clientVisitId, VisitState.CLOSED)
+            return
+        }
+        if (local?.serverVisitId == server.id) return
+        val session = prefs.currentSession() ?: return
+        val id = server.clientVisitId ?: Ids.uuid()
+        visits.upsert(VisitEntity(id, session.clientSessionId, server.id, server.businessName ?: server.clientName ?: "", TimeUtil.isoToMillis(server.checkInAt) ?: System.currentTimeMillis(), null, null, VisitState.OPEN))
+    }
+
+    /** Check in at a business. Needs: punched in, no other open visit, a location, a photo and the purpose. */
+    suspend fun checkIn(business: BusinessDto, purpose: String, photo: File?, fix: android.location.Location?, note: String? = null): Outcome {
         val session = prefs.currentSession() ?: return Outcome.Blocked(com.fieldtrack.app.R.string.error_SESSION_NOT_OPEN)
-        if (visits.openVisitNow() != null) return Outcome.Blocked(com.fieldtrack.app.R.string.error_CONFLICT)
+        if (visits.openVisitNow() != null) return Outcome.Blocked(com.fieldtrack.app.R.string.error_VISIT_OPEN)
+        if (purpose !in PURPOSES) return Outcome.Blocked(com.fieldtrack.app.R.string.visit_pick_purpose)
+        if (photo == null || !photo.exists()) return Outcome.Blocked(com.fieldtrack.app.R.string.visit_photo_required)
         if (fix == null || !Geo.isValidCoordinate(fix.latitude, fix.longitude)) return Outcome.Blocked(com.fieldtrack.app.R.string.punch_location_failed)
         if (fix.mock || deviceState.mockApps().isNotEmpty()) return Outcome.Blocked(com.fieldtrack.app.R.string.punch_blocked_mock)
         val clientVisitId = Ids.uuid()
         val fields = buildMap {
             put("clientVisitId", clientVisitId)
-            if (client != null) put("clientId", client.id)
-            if (newClient != null) put("newClient", buildJsonObject {
-                put("name", newClient.name.trim())
-                newClient.phone?.takeIf { it.isNotBlank() }?.let { put("phone", it.trim()) }
-                newClient.type?.takeIf { it.isNotBlank() }?.let { put("type", it.trim().take(40)) }
-            }.toString())
+            put("businessId", business.id)
+            put("purpose", purpose)
             put("lat", Geo.round7(fix.latitude).toString())
             put("lng", Geo.round7(fix.longitude).toString())
             put("accuracyM", fix.accuracy.toString())
-            put("recordedAt", fix.time.toString())
+            put("recordedAt", minOf(fix.time, System.currentTimeMillis()).toString())
             note?.takeIf { it.isNotBlank() }?.let { put("note", it.take(500)) }
         }
-        visits.upsert(VisitEntity(clientVisitId, session.clientSessionId, null, client?.name ?: newClient?.name.orEmpty(), fix.time, null, null, VisitState.OPEN))
-        actions.insert(PendingActionEntity(type = ActionType.VISIT_CHECK_IN, clientSessionId = session.clientSessionId, refId = clientVisitId, idempotencyKey = Ids.uuid(), fieldsJson = Multipart.encodeFields(fields), filePath = photo?.absolutePath, createdAt = System.currentTimeMillis()))
+        visits.upsert(VisitEntity(clientVisitId, session.clientSessionId, null, business.name, System.currentTimeMillis(), null, null, VisitState.OPEN))
+        actions.insert(PendingActionEntity(type = ActionType.VISIT_CHECK_IN, clientSessionId = session.clientSessionId, refId = clientVisitId, idempotencyKey = Ids.uuid(), fieldsJson = Multipart.encodeFields(fields), filePath = photo.absolutePath, createdAt = System.currentTimeMillis()))
         return flush(clientVisitId)
     }
 
-    suspend fun checkOut(outcome: String, note: String?, photo: File?): Outcome {
+    /** Check out of the open visit. followUpDate is yyyy-MM-dd. */
+    suspend fun checkOut(result: String, remarks: String?, followUpDate: String?): Outcome {
         val visit = visits.openVisitNow() ?: return Outcome.Blocked(com.fieldtrack.app.R.string.error_GENERIC)
+        if (result !in RESULTS) return Outcome.Blocked(com.fieldtrack.app.R.string.visit_pick_result)
+        if (result in FOLLOW_UP_REQUIRED && followUpDate.isNullOrBlank()) return Outcome.Blocked(com.fieldtrack.app.R.string.visit_follow_up_required)
+        if (result in REMARKS_REQUIRED && remarks.isNullOrBlank()) return Outcome.Blocked(com.fieldtrack.app.R.string.visit_remarks_required)
         val fix = collector.bestFix(50f, 15_000)
         val fields = buildMap {
-            put("outcome", outcome)
-            note?.takeIf { it.isNotBlank() }?.let { put("note", it.take(500)) }
+            put("result", result)
+            remarks?.takeIf { it.isNotBlank() }?.let { put("remarks", it.trim().take(500)) }
+            followUpDate?.takeIf { it.isNotBlank() }?.let { put("followUpDate", it) }
             if (fix != null && Geo.isValidCoordinate(fix.latitude, fix.longitude)) {
                 put("lat", Geo.round7(fix.latitude).toString())
                 put("lng", Geo.round7(fix.longitude).toString())
+                put("accuracyM", fix.accuracy.toString())
             }
             put("recordedAt", System.currentTimeMillis().toString())
         }
-        visits.upsert(visit.copy(checkOutAt = System.currentTimeMillis(), outcome = outcome, state = VisitState.CLOSED))
-        actions.insert(PendingActionEntity(type = ActionType.VISIT_CHECK_OUT, clientSessionId = visit.clientSessionId, refId = visit.clientVisitId, idempotencyKey = Ids.uuid(), fieldsJson = Multipart.encodeFields(fields), filePath = photo?.absolutePath, createdAt = System.currentTimeMillis()))
+        visits.upsert(visit.copy(checkOutAt = System.currentTimeMillis(), outcome = result, state = VisitState.CLOSED))
+        actions.insert(PendingActionEntity(type = ActionType.VISIT_CHECK_OUT, clientSessionId = visit.clientSessionId, refId = visit.clientVisitId, idempotencyKey = Ids.uuid(), fieldsJson = Multipart.encodeFields(fields), filePath = null, createdAt = System.currentTimeMillis()))
         return flush(visit.clientVisitId)
     }
 
@@ -246,7 +288,12 @@ class VisitRepository @Inject constructor(
     }
 
     companion object {
-        val OUTCOMES = listOf("INTERESTED", "NOT_INTERESTED", "FOLLOW_UP", "ORDER", "OTHER")
+        /** Keep in step with VISIT_PURPOSES / VISIT_RESULTS in packages/shared/src/enums.ts. */
+        val PURPOSES = listOf("NEW_LEAD", "FOLLOW_UP", "ORDER_COLLECTION", "PAYMENT_COLLECTION", "PRODUCT_DEMO", "SERVICE_COMPLAINT", "OTHER")
+        val RESULTS = listOf("INTERESTED", "NOT_INTERESTED", "OWNER_NOT_AVAILABLE", "CALL_SCHEDULED", "ORDER_RECEIVED", "SHOP_CLOSED", "OTHER")
+        val FOLLOW_UP_REQUIRED = setOf("INTERESTED", "OWNER_NOT_AVAILABLE", "CALL_SCHEDULED")
+        val REMARKS_REQUIRED = setOf("OTHER")
+        const val MAX_FOLLOW_UP_DAYS = 365L
     }
 }
 

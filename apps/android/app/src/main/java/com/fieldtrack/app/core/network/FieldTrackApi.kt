@@ -82,6 +82,33 @@ interface FieldTrackApi {
     @GET("mobile/clients")
     suspend fun clients(@Query("lat") lat: Double, @Query("lng") lng: Double, @Query("radiusM") radiusM: Int?): Response<Envelope<List<ClientDto>>>
 
+    @GET("mobile/businesses")
+    suspend fun searchBusinesses(@Query("search") search: String?, @Query("limit") limit: Int = 30): Response<Envelope<BusinessSearchResult>>
+
+    @POST("mobile/businesses")
+    suspend fun createBusiness(@Body body: NewBusinessRequest): Response<Envelope<BusinessDto>>
+
+    @GET("mobile/visits/current")
+    suspend fun currentVisit(): Response<Envelope<CurrentVisitResponse>>
+
+    /** Check in at a business: businessId, purpose, location and a required photo. */
+    @Multipart
+    @POST("mobile/visits/start")
+    suspend fun visitStart(
+        @Header(HEADER_IDEMPOTENCY) idempotencyKey: String,
+        @PartMap fields: Map<String, @JvmSuppressWildcards RequestBody>,
+        @Part photo: MultipartBody.Part?,
+    ): Response<Envelope<VisitResponse>>
+
+    /** Check out with the result, remarks and follow-up date. */
+    @Multipart
+    @POST("mobile/visits/{id}/end")
+    suspend fun visitEnd(
+        @Path("id") visitId: String,
+        @Header(HEADER_IDEMPOTENCY) idempotencyKey: String,
+        @PartMap fields: Map<String, @JvmSuppressWildcards RequestBody>,
+    ): Response<Envelope<VisitResponse>>
+
     @Multipart
     @POST("mobile/visits/check-in")
     suspend fun visitCheckIn(

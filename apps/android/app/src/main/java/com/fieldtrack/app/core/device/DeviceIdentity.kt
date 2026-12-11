@@ -17,7 +17,7 @@ class DeviceIdentity @Inject constructor(
     private val prefs: AppPrefs,
 ) {
     /** ANDROID_ID is stable per signing key + user + device, survives reinstall. */
-    @SuppressLint("HardwareIds")
+    @get:SuppressLint("HardwareIds")
     val deviceId: String by lazy {
         val raw = Settings.Secure.getString(context.contentResolver, Settings.Secure.ANDROID_ID).orEmpty()
         if (raw.length >= 4) "and-$raw" else "and-unknown-${Build.MODEL.hashCode()}"

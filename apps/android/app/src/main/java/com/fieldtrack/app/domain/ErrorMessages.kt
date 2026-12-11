@@ -25,6 +25,10 @@ object ErrorMessages {
         "SIGNATURE_MISMATCH" -> R.string.error_SIGNATURE_MISMATCH
         "INVALID_COORD" -> R.string.error_INVALID_COORD
         "CONFLICT" -> R.string.error_CONFLICT
+        "VISIT_OPEN" -> R.string.error_VISIT_OPEN
+        "BUSINESS_INACTIVE" -> R.string.error_BUSINESS_INACTIVE
+        "DUPLICATE" -> R.string.error_DUPLICATE_MOBILE
+        "NOT_FOUND" -> R.string.error_NOT_FOUND
         "FILE_TOO_LARGE" -> R.string.error_FILE_TOO_LARGE
         "UNAUTHENTICATED", "TOKEN_REUSED" -> R.string.error_UNAUTHENTICATED
         ApiError.CODE_NETWORK -> R.string.error_NETWORK

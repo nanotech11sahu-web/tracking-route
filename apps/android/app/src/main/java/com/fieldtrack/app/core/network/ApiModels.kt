@@ -239,6 +239,43 @@ data class VisitDto(
     val outcome: String? = null,
     val note: String? = null,
     val flags: List<String> = emptyList(),
+    val businessId: String? = null,
+    val businessName: String? = null,
+    val purpose: String? = null,
+    val result: String? = null,
+    val followUpDate: String? = null,
+    val remarks: String? = null,
+    val open: Boolean = false,
+)
+
+@Serializable
+data class CurrentVisitResponse(val visit: VisitDto? = null)
+
+/** A shop or company from the office list or added from the app. */
+@Serializable
+data class BusinessDto(
+    val id: String,
+    val name: String,
+    val contactName: String? = null,
+    val mobile: String? = null,
+    val address: String? = null,
+    val city: String? = null,
+    val category: String? = null,
+    val lastVisitAt: String? = null,
+)
+
+@Serializable
+data class BusinessSearchResult(val recent: Boolean = false, val items: List<BusinessDto> = emptyList())
+
+@Serializable
+data class NewBusinessRequest(
+    val name: String,
+    val contactName: String? = null,
+    val sameAsName: Boolean = false,
+    val mobile: String,
+    val address: String? = null,
+    val lat: Double,
+    val lng: Double,
 )
 
 @Serializable

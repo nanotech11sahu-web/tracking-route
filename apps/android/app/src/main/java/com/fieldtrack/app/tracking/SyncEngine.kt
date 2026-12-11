@@ -139,7 +139,10 @@ class SyncEngine @Inject constructor(
     private suspend fun sendVisitCheckIn(action: PendingActionEntity): Boolean {
         val serverSession = serverSessionFor(action) ?: return actionBlocked(action)
         val fields = Multipart.decodeFields(action.fieldsJson) + ("sessionId" to serverSession)
-        val result = safeCall { api.visitCheckIn(action.idempotencyKey, Multipart.parts(fields), Multipart.file("photo", action.filePath)) }
+        val result = safeCall {
+            if (fields.containsKey("businessId")) api.visitStart(action.idempotencyKey, Multipart.parts(fields), Multipart.file("photo", action.filePath))
+            else api.visitCheckIn(action.idempotencyKey, Multipart.parts(fields), Multipart.file("photo", action.filePath))
+        }
         return when (result) {
             is ApiResult.Success -> {
                 action.refId?.let { visits.setServerId(it, result.data.visit.id) }
@@ -165,7 +168,10 @@ class SyncEngine @Inject constructor(
             return false
         }
         val fields = Multipart.decodeFields(action.fieldsJson)
-        val result = safeCall { api.visitCheckOut(serverVisitId, action.idempotencyKey, Multipart.parts(fields), Multipart.file("photo", action.filePath)) }
+        val result = safeCall {
+            if (fields.containsKey("result")) api.visitEnd(serverVisitId, action.idempotencyKey, Multipart.parts(fields))
+            else api.visitCheckOut(serverVisitId, action.idempotencyKey, Multipart.parts(fields), Multipart.file("photo", action.filePath))
+        }
         return when (result) {
             is ApiResult.Success -> {
                 finish(action)
