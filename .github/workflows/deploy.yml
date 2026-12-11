@@ -5,7 +5,7 @@ name: Test and deploy
 #
 # One-time setup in GitHub -> Settings -> Secrets and variables -> Actions:
 #   Secret   GDDY_PAT     GoDaddy personal access token (https://developer.godaddy.com/en/personal-access-token)
-#   Variable GDDY_APP_ID  Optional; defaults to dmttbq1ua4 (the id in the app's GoDaddy URL)
+#   Variable GDDY_APP_ID  Optional; by default the app named tracking-route-new is looked up
 # Without GDDY_PAT the tests still run and the deploy step is skipped.
 
 on:
@@ -56,7 +56,9 @@ jobs:
     runs-on: ubuntu-latest
     env:
       GDDY_PAT: ${{ secrets.GDDY_PAT }}
-      APP_ID: ${{ vars.GDDY_APP_ID || 'dmttbq1ua4' }}
+      APP_ID: ${{ vars.GDDY_APP_ID }}
+      APP_NAME: ${{ vars.GDDY_APP_NAME || 'tracking-route-new' }}
+      APP_HINT: dmttbq1ua4
       REPO: ${{ github.repository }}
       BRANCH: ${{ github.ref_name }}
     steps:
@@ -70,6 +72,9 @@ jobs:
             echo "ready=true" >> "$GITHUB_OUTPUT"
           fi
 
+      - uses: actions/checkout@v4
+        if: steps.cfg.outputs.ready == 'true'
+
       - name: Install GoDaddy CLI
         if: steps.cfg.outputs.ready == 'true'
         run: |
@@ -80,6 +85,14 @@ jobs:
         if: steps.cfg.outputs.ready == 'true'
         run: |
           gddy --version
+          if [ -z "$APP_ID" ]; then
+            gddy hosting app list --app-type NODEJS --fields all > apps.json 2>&1 || gddy hosting app list --app-type NODEJS > apps.json 2>&1 || gddy hosting app list > apps.json 2>&1 || true
+            cat apps.json
+            APP_ID=$(python3 .github/gddy_field.py --find-app apps.json "$APP_HINT" "$APP_NAME")
+            if [ -z "$APP_ID" ]; then cat apps.json; echo "::error::Could not find the app '$APP_NAME' in this GoDaddy account. Set the GDDY_APP_ID variable to an id from the list above."; exit 1; fi
+          fi
+          echo "Using app $APP_ID"
+          echo "APP_ID=$APP_ID" >> "$GITHUB_ENV"
           gddy hosting source github --app-id "$APP_ID" --repo "$REPO" --branch "$BRANCH" | tee source.json
           IMPORT_ID=$(python3 .github/gddy_field.py source.json import-id id)
           [ -n "$IMPORT_ID" ] || { echo "::error::No import id in the CLI output"; exit 1; }
