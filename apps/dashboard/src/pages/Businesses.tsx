@@ -283,7 +283,7 @@ function ImportDrawer({ open, onOpenChange, onDone }: { open: boolean; onOpenCha
       <ol className="grid gap-5">
         <li className="grid gap-2">
           <p className="font-medium">1. Download the template</p>
-          <p className="text-sm text-ink-2">Fill one business per row. Only <strong>Business Name</strong> is required. Keep the headings in the first row as they are. Up to 5,000 rows per file.</p>
+          <p className="text-sm text-ink-2">Fill one business per row. Only <strong>Business Name</strong> is required. Keep the headings in the first row as they are. Up to 10,000 rows per file.</p>
           <div><Button size="sm" onClick={() => void api.download('/admin/businesses/template.xlsx').catch((e: Error) => toast.error(e.message))}><FileSpreadsheet className="size-4" />Download template</Button></div>
         </li>
         <li className="grid gap-2">

@@ -17,7 +17,7 @@ export const LIMITS = {
   maxSelfieBytes: 500 * 1024,
   maxUploadBytes: 2 * 1024 * 1024,
   maxPageSize: 100,
-  maxImportRows: 5000,
+  maxImportRows: 10000,
   maxImportBytes: 5 * 1024 * 1024,
   maxFollowUpDays: 365,
   clientRadius: { min: 25, max: 1000 },
