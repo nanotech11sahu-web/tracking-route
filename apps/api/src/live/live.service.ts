@@ -22,6 +22,8 @@ export interface LiveState {
   lastMovingAt: string | null;
   todayDistanceM: number;
   lastEvent: string | null;
+  /** The business the employee is checked in at right now, if any. */
+  currentVisit?: { id: string; businessName: string; since: string } | null;
   updatedAt: string;
 }
 

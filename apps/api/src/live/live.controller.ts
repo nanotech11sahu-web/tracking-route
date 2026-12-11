@@ -56,7 +56,7 @@ export class LiveController {
         deviceBound: !!e.device_id, sessionId: onDuty ? String(e.open_session) : null, status: deriveStatus(l, cfg.noSignalMinutes, onDuty), since: l?.since ?? null,
         lat: l?.lat ?? null, lng: l?.lng ?? null, accuracyM: l?.accuracyM ?? null, speedMps: l?.speedMps ?? null, bearing: l?.bearing ?? null,
         batteryPct: l?.batteryPct ?? null, isMock: l?.isMock ?? false, lastPointAt: l?.lastPointAt ?? null, lastHeartbeatAt: l?.lastHeartbeatAt ?? null,
-        lastEvent: l?.lastEvent ?? null, todayDistanceM: kmMap.get(Number(e.id)) ?? 0,
+        lastEvent: l?.lastEvent ?? null, todayDistanceM: kmMap.get(Number(e.id)) ?? 0, currentVisit: onDuty ? l?.currentVisit ?? null : null,
       };
     });
   }

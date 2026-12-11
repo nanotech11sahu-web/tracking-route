@@ -34,6 +34,7 @@ const routes = [
   page('/employees/$id', () => import('@/pages/EmployeeDetail'), 'EmployeeDetailPage'),
   page('/attendance', () => import('@/pages/Attendance'), 'AttendancePage'),
   page('/visits', () => import('@/pages/Visits'), 'VisitsPage'),
+  page('/businesses', () => import('@/pages/Businesses'), 'BusinessesPage'),
   page('/clients', () => import('@/pages/Clients'), 'ClientsPage'),
   page('/alerts', () => import('@/pages/Alerts'), 'AlertsPage'),
   page('/reports', () => import('@/pages/Reports'), 'ReportsPage'),

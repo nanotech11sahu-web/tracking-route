@@ -5,6 +5,7 @@ export const PATTERNS = {
   name: /^[\p{L} .'-]{2,80}$/u,
   phone: /^[6-9]\d{9}$/,
   hhmm: /^([01]\d|2[0-3]):[0-5]\d$/,
+  pincode: /^[1-9]\d{5}$/,
 };
 
 export const LIMITS = {
@@ -16,6 +17,9 @@ export const LIMITS = {
   maxSelfieBytes: 500 * 1024,
   maxUploadBytes: 2 * 1024 * 1024,
   maxPageSize: 100,
+  maxImportRows: 5000,
+  maxImportBytes: 5 * 1024 * 1024,
+  maxFollowUpDays: 365,
   clientRadius: { min: 25, max: 1000 },
 };
 

@@ -8,6 +8,7 @@ export interface LiveEmployee {
   sessionId: string | null; status: LiveStatus; since: string | null; lat: number | null; lng: number | null; accuracyM: number | null;
   speedMps: number | null; bearing: number | null; batteryPct: number | null; isMock: boolean; lastPointAt: string | null;
   lastHeartbeatAt: string | null; lastEvent: string | null; todayDistanceM: number;
+  currentVisit?: { id: string; businessName: string; since: string } | null;
 }
 
 export interface Summary {
@@ -45,9 +46,17 @@ export interface RawPoint { id: string; lat: number; lng: number; accuracyM: num
 export interface TimelineItem { kind: 'PUNCH_IN' | 'PUNCH_OUT' | 'STOP' | 'VISIT' | 'GAP' | 'EVENT'; at: string; endAt?: string | null; data: Record<string, unknown> }
 
 export interface Visit {
-  id: string; sessionId: string; employeeId: string; employeeName: string | null; employeeCode: string | null; clientId: string; clientName: string | null;
+  id: string; sessionId: string; employeeId: string; employeeName: string | null; employeeCode: string | null; clientId: string | null; clientName: string | null;
+  businessId: string | null; businessName: string | null; businessContact: string | null; businessMobile: string | null; businessAddress: string | null;
+  purpose: string | null; result: string | null; remarks: string | null; followUpDate: string | null; checkInAddress: string | null; checkOutAddress: string | null;
+  checkOutLat: number | null; checkOutLng: number | null; open: boolean; clientVisitId: string;
   clientLat: number | null; clientLng: number | null; clientRadiusM: number | null; clientVerified: boolean | null; checkInAt: string; checkInLat: number; checkInLng: number;
   checkInDistanceFromClientM: number | null; checkOutAt: string | null; durationS: number | null; outcome: string | null; note: string | null; photoKeys: string[]; flags: string[];
+}
+
+export interface Business {
+  id: string; name: string; contactName: string | null; mobile: string | null; address: string | null; city: string | null; pincode: string | null; category: string | null;
+  source: 'EXCEL' | 'APP' | 'DASHBOARD'; isActive: boolean; createdByEmployeeId: string | null; createdByName: string | null; visitCount: number; lastVisitAt: string | null; createdAt: string;
 }
 
 export interface Client { id: string; name: string; phone: string | null; type: string | null; address: string | null; lat: number; lng: number; radiusM: number; verified: boolean; createdByName: string | null; visitCount: number; lastVisitAt: string | null }

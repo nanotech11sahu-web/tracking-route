@@ -2,7 +2,7 @@ import { useMutation } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Battery, Crosshair, LocateFixed, Maximize2, Minus, Phone, Plus, Route, Search, Target, User, X } from 'lucide-react';
+import { Battery, Crosshair, LocateFixed, Maximize2, Minus, Phone, Plus, Route, Search, Store, Target, User, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { api } from '@/lib/api';
@@ -72,7 +72,7 @@ export function LiveMapPage() {
       lat: e.lat as number,
       lng: e.lng as number,
       html: pinHtml(e, e.employeeId === selectedId, stale),
-      tooltip: `${e.name}, ${STATUS_LABEL[e.status].toLowerCase()}, ${ago(e.lastPointAt, now)}`,
+      tooltip: `${e.name}, ${e.currentVisit ? 'at ' + e.currentVisit.businessName : STATUS_LABEL[e.status].toLowerCase()}, ${ago(e.lastPointAt, now)}`,
       zIndex: e.employeeId === selectedId ? 1000 : e.status === 'ON_DUTY_MOVING' ? 500 : 0,
     };
   });
@@ -190,6 +190,7 @@ function EmployeeList({ list, selectedId, onPick, now }: { list: LiveEmployee[];
                   <StatusPill status={e.status} />
                   {e.status !== 'OFF_DUTY' && e.lastPointAt && <span>{ago(e.lastPointAt, now)}</span>}
                 </span>
+                {e.currentVisit && <span className="mt-0.5 flex items-center gap-1 truncate text-xs font-medium text-accent"><Store className="size-3 shrink-0" aria-hidden />At {e.currentVisit.businessName}</span>}
               </span>
               <span className="shrink-0 text-right">
                 <span className="block text-sm font-semibold">{km(e.todayDistanceM)}</span>
@@ -242,6 +243,7 @@ function LiveCard({ e, now, follow, setFollow, onClose }: { e: LiveEmployee; now
     onError: (err) => toast.error((err as Error).message),
   });
   const rows: Array<[string, React.ReactNode]> = [
+    ...(e.currentVisit ? ([['At shop', `${e.currentVisit.businessName} since ${time(e.currentVisit.since)}`]] as Array<[string, React.ReactNode]>) : []),
     ['Since', e.since ? time(e.since) : '—'],
     ['Speed', e.speedMps !== null ? `${Math.round(e.speedMps * 3.6)} km/h` : '—'],
     ['Accuracy', e.accuracyM !== null ? `±${Math.round(e.accuracyM)} m` : '—'],

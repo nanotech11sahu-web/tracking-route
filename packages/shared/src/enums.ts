@@ -63,3 +63,36 @@ export type VisitOutcome = (typeof VISIT_OUTCOMES)[number];
 
 export const WS_EVENTS = ['employee.location', 'employee.status', 'session.updated', 'visit.updated', 'alert.created', 'alert.updated', 'export.ready'] as const;
 export type WsEvent = (typeof WS_EVENTS)[number];
+
+/** Why the employee went to the business (picked at visit check-in). */
+export const VISIT_PURPOSES = ['NEW_LEAD', 'FOLLOW_UP', 'ORDER_COLLECTION', 'PAYMENT_COLLECTION', 'PRODUCT_DEMO', 'SERVICE_COMPLAINT', 'OTHER'] as const;
+export type VisitPurpose = (typeof VISIT_PURPOSES)[number];
+export const VISIT_PURPOSE_LABELS: Record<VisitPurpose, string> = {
+  NEW_LEAD: 'New lead / introduction',
+  FOLLOW_UP: 'Follow-up',
+  ORDER_COLLECTION: 'Order collection',
+  PAYMENT_COLLECTION: 'Payment collection',
+  PRODUCT_DEMO: 'Product demo',
+  SERVICE_COMPLAINT: 'Service / complaint',
+  OTHER: 'Other',
+};
+
+/** How the visit went (picked at visit check-out). */
+export const VISIT_RESULTS = ['INTERESTED', 'NOT_INTERESTED', 'OWNER_NOT_AVAILABLE', 'CALL_SCHEDULED', 'ORDER_RECEIVED', 'SHOP_CLOSED', 'OTHER'] as const;
+export type VisitResult = (typeof VISIT_RESULTS)[number];
+export const VISIT_RESULT_LABELS: Record<VisitResult, string> = {
+  INTERESTED: 'Interested',
+  NOT_INTERESTED: 'Not interested',
+  OWNER_NOT_AVAILABLE: 'Owner not available',
+  CALL_SCHEDULED: 'Call scheduled',
+  ORDER_RECEIVED: 'Order received',
+  SHOP_CLOSED: 'Shop closed',
+  OTHER: 'Other',
+};
+/** These results need a follow-up date. */
+export const FOLLOW_UP_REQUIRED_RESULTS: readonly VisitResult[] = ['INTERESTED', 'OWNER_NOT_AVAILABLE', 'CALL_SCHEDULED'];
+/** These results need remarks. */
+export const REMARKS_REQUIRED_RESULTS: readonly VisitResult[] = ['OTHER'];
+
+export const BUSINESS_SOURCES = ['EXCEL', 'APP', 'DASHBOARD'] as const;
+export type BusinessSource = (typeof BUSINESS_SOURCES)[number];

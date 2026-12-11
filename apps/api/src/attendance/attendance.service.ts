@@ -17,6 +17,7 @@ import { WsHub } from '../live/ws.hub';
 import { NotificationsService } from '../notifications/notifications.service';
 import { SessionProcessor } from '../tracking/session-processor.service';
 import { PunchInInput, PunchOutInput } from './attendance.schemas';
+import { VisitsService } from '../visits/visits.service';
 import { GeofenceService } from './geofence.service';
 import { SessionRow, SessionsRepository } from './sessions.repository';
 
@@ -38,6 +39,7 @@ export class AttendanceService {
     private readonly push: NotificationsService,
     private readonly processor: SessionProcessor,
     private readonly fences: GeofenceService,
+    private readonly visits: VisitsService,
   ) {}
 
   private appVersionCode(header: string | undefined, build?: number): number | null {
@@ -137,6 +139,10 @@ export class AttendanceService {
     const s = await this.db.one<SessionRow>('SELECT * FROM work_sessions WHERE id = ? AND company_id = ? AND employee_id = ?', [Number(input.sessionId), who.companyId, who.id]);
     if (!s) throw notFound('Session');
     if (s.status !== 'OPEN') return { session: this.sessions.view(s), replayed: true };
+    if (input.reason === 'MANUAL') {
+      const open = await this.visits.openVisit(who.companyId, who.id);
+      if (open) throw new AppError('VISIT_OPEN', `Check out of ${open.business_name ?? open.client_name ?? 'your current visit'} before punching out`, 409, [{ field: 'visit', code: 'open', message: String(open.id) }]);
+    }
     const cfg = await this.settings.get(who.companyId);
     let selfieId: string | null = null;
     if (selfie?.length) selfieId = await this.files.uploadImage(who.companyId, 'selfies', selfie, LIMITS.maxSelfieBytes);
@@ -170,6 +176,8 @@ export class AttendanceService {
   }
 
   async afterClose(companyId: number, employeeId: number, sessionId: number) {
+    const closedAt = await this.db.one<{ punch_out_at: Date | null }>('SELECT punch_out_at FROM work_sessions WHERE id = ?', [sessionId]);
+    await this.visits.autoClose(companyId, employeeId, closedAt?.punch_out_at ? new Date(closedAt.punch_out_at) : new Date()).catch((e: Error) => this.log.warn('Closing open visits failed: ' + e.message));
     await this.processor.processNow(sessionId).catch((e: Error) => this.log.warn('Final processing failed: ' + e.message));
     const openKeys = (await this.alerts.openKeys(companyId, 'NO_SIGNAL:' + sessionId)).concat(await this.alerts.openKeys(companyId, 'GPS_OFF:' + sessionId));
     await this.alerts.resolveByKeys(companyId, openKeys, 'Session closed');
@@ -192,6 +200,7 @@ export class AttendanceService {
   async today(who: EmployeePrincipal) {
     const rows = await this.sessions.forEmployee(who.companyId, who.id, istDayStart(), new Date(Date.now() + 60000));
     const visits = await this.db.one<{ c: number }>('SELECT COUNT(*) AS c FROM visits WHERE company_id = ? AND employee_id = ? AND check_in_at >= ?', [who.companyId, who.id, istDayStart()]);
+    const openVisit = await this.visits.openVisit(who.companyId, who.id);
     const sessions = rows.map((r) => this.sessions.view(r));
     return {
       date: new Date(istDayStart().getTime() + 5.5 * 3600000).toISOString().slice(0, 10),
@@ -199,6 +208,7 @@ export class AttendanceService {
       sessions,
       totalDistanceM: sessions.reduce((a, s) => a + s.totalDistanceM, 0),
       visits: Number(visits?.c ?? 0),
+      openVisit: openVisit ? this.visits.view(openVisit) : null,
     };
   }
 
@@ -300,8 +310,23 @@ export class AttendanceService {
     for (const e of events) items.push({ kind: 'EVENT', at: iso(e.occurred_at), data: { type: e.type, payload: parseJson(e.payload, {}) } });
     const stops = await this.db.q<{ id: number; center_lat: number; center_lng: number; arrived_at: Date; departed_at: Date | null; duration_s: number; address: string | null }>('SELECT * FROM stops WHERE session_id = ? ORDER BY arrived_at', [id]);
     for (const st of stops) items.push({ kind: 'STOP', at: iso(st.arrived_at), endAt: iso(st.departed_at), data: { id: String(st.id), lat: st.center_lat, lng: st.center_lng, durationS: st.duration_s, address: st.address } });
-    const visits = await this.db.q<{ id: number; client_name: string; check_in_at: Date; check_out_at: Date | null; outcome: string | null; flags: unknown }>('SELECT v.*, c.name AS client_name FROM visits v JOIN clients c ON c.id = v.client_id WHERE v.session_id = ? ORDER BY v.check_in_at', [id]);
-    for (const v of visits) items.push({ kind: 'VISIT', at: iso(v.check_in_at), endAt: iso(v.check_out_at), data: { id: String(v.id), client: v.client_name, outcome: v.outcome, flags: parseJson(v.flags, []) } });
+    const visits = await this.db.q<{ id: number; client_name: string | null; business_name: string | null; business_mobile: string | null; check_in_at: Date; check_out_at: Date | null; outcome: string | null; result: string | null; purpose: string | null; follow_up_date: Date | string | null; note: string | null; check_in_lat: number; check_in_lng: number; check_out_lat: number | null; check_out_lng: number | null; check_in_address: string | null; photo_ids: unknown; flags: unknown }>(
+      'SELECT v.*, c.name AS client_name, b.name AS business_name, b.mobile AS business_mobile FROM visits v LEFT JOIN clients c ON c.id = v.client_id LEFT JOIN businesses b ON b.id = v.business_id WHERE v.session_id = ? ORDER BY v.check_in_at',
+      [id],
+    );
+    for (const v of visits) {
+      const photos = parseJson<string[]>(v.photo_ids, []);
+      items.push({
+        kind: 'VISIT', at: iso(v.check_in_at), endAt: iso(v.check_out_at),
+        data: {
+          id: String(v.id), client: v.business_name ?? v.client_name ?? 'Visit', mobile: v.business_mobile, outcome: v.result ?? v.outcome, result: v.result, purpose: v.purpose,
+          followUpDate: v.follow_up_date ? String(v.follow_up_date instanceof Date ? v.follow_up_date.toISOString() : v.follow_up_date).slice(0, 10) : null, remarks: v.note,
+          lat: v.check_in_lat, lng: v.check_in_lng, outLat: v.check_out_lat, outLng: v.check_out_lng, address: v.check_in_address,
+          durationS: v.check_out_at ? Math.round((new Date(v.check_out_at).getTime() - new Date(v.check_in_at).getTime()) / 1000) : null,
+          photoKey: photos[0] ? encodeURIComponent(photos[0]) : null, flags: parseJson(v.flags, []),
+        },
+      });
+    }
     if (s.punch_out_at) items.push({ kind: 'PUNCH_OUT', at: iso(s.punch_out_at), data: { lat: s.punch_out_lat, lng: s.punch_out_lng, reason: s.punch_out_reason, selfieKey: s.punch_out_selfie_id ? encodeURIComponent(s.punch_out_selfie_id) : null } });
     items.sort((a, b) => String(a.at).localeCompare(String(b.at)));
     return { sessionId: String(id), items };

@@ -207,7 +207,7 @@ describe('visits', () => {
     expect(flagged.body.data).toHaveLength(3);
     const orders = await admin.get('/admin/visits?outcome=ORDER');
     expect(orders.body.data.map((v: { id: string }) => v.id)).toEqual([visitId]);
-    expect((await admin.get('/admin/visits?from=2026-01-01&to=2026-12-31')).body.error.code).toBe('VALIDATION_FAILED');
+    expect((await admin.get('/admin/visits?from=2024-01-01&to=2026-12-31')).body.error.code).toBe('VALIDATION_FAILED');
     expect((await manager.get('/admin/visits')).body.data).toHaveLength(0);
   });
 });

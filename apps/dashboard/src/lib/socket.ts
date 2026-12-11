@@ -122,7 +122,13 @@ class LiveSocket {
         ...(p.status ? { status: p.status as LiveEmployee['status'] } : {}),
       });
     } else if (event === 'employee.status') {
-      this.queue({ employeeId: id, status: p.status as LiveEmployee['status'], since: p.since as string });
+      const visit = 'currentVisit' in p ? { currentVisit: (p.currentVisit as LiveEmployee['currentVisit']) ?? null } : {};
+      this.queue({ employeeId: id, status: p.status as LiveEmployee['status'], since: p.since as string, ...visit });
+      if ('currentVisit' in p) {
+        const cv = p.currentVisit as LiveEmployee['currentVisit'];
+        live.pushFeed({ id: `${id}-v-${cv?.id ?? Date.now()}`, at: new Date().toISOString(), kind: 'status', employeeId: id, text: cv ? `${name} checked in at ${cv.businessName}` : `${name} checked out of the shop` });
+        return;
+      }
       live.pushFeed({ id: `${id}-${p.since}`, at: new Date().toISOString(), kind: 'status', employeeId: id, text: `${name} is now ${String(p.status).replace('ON_DUTY_', '').replace('_', ' ').toLowerCase()}` });
       if (p.status === 'OFF_DUTY' || (p.status as string).startsWith('ON_DUTY')) void this.poll();
     } else if (event === 'session.updated') {

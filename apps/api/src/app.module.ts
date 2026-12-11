@@ -29,6 +29,7 @@ import { MapsModule } from './maps/maps.service';
 import { ReportsModule } from './reports/reports.controller';
 import { AlertNotifierModule } from './notifications/alert-notifier';
 import { ClientsModule } from './clients/clients';
+import { BusinessesModule } from './businesses/businesses';
 import { GeofencesModule } from './geofences/geofences';
 import { EnvelopeInterceptor, ErrorFilter } from './common/http';
 import type { AuthedRequest } from './auth/auth.types';
@@ -65,6 +66,7 @@ export function buildAppModule(env: Env = loadEnv()) {
       FilesModule,
       MapsModule,
       ClientsModule,
+      BusinessesModule,
       GeofencesModule,
       ReportsModule,
       AlertNotifierModule,

@@ -171,8 +171,8 @@ export class ReportsService {
     const ids = emps.map((e) => e.id);
     const rows = ids.length
       ? await this.db.q<{ employee_id: number; outcome: string | null; flagged: number; c: number; dur: number | null }>(
-          `SELECT employee_id, outcome, JSON_LENGTH(flags) > 0 AS flagged, COUNT(*) AS c, AVG(TIMESTAMPDIFF(SECOND, check_in_at, check_out_at)) AS dur
-           FROM visits WHERE company_id = ? AND employee_id IN (?) AND check_in_at BETWEEN ? AND ? GROUP BY employee_id, outcome, flagged`,
+          `SELECT employee_id, COALESCE(result, outcome) AS outcome, JSON_LENGTH(flags) > 0 AS flagged, COUNT(*) AS c, AVG(TIMESTAMPDIFF(SECOND, check_in_at, check_out_at)) AS dur
+           FROM visits WHERE company_id = ? AND employee_id IN (?) AND check_in_at BETWEEN ? AND ? GROUP BY employee_id, COALESCE(result, outcome), flagged`,
           [who.companyId, ids, from, to],
         )
       : [];

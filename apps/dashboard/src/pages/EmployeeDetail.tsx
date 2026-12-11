@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useParams } from '@tanstack/react-router';
 import { AnimatePresence, motion } from 'framer-motion';
-import { AlertTriangle, ArrowLeft, Building2, Camera, ChevronLeft, ChevronRight, CircleStop, Clock, LocateFixed, LogIn, LogOut, MapPin, Pause, Play, Power, Radio, ShieldAlert, Smartphone, Unplug } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Camera, ChevronLeft, ChevronRight, CircleStop, Clock, LocateFixed, LogIn, LogOut, MapPin, Pause, Play, Power, Radio, ShieldAlert, Smartphone, Store, Unplug } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { api, qs } from '@/lib/api';
@@ -13,6 +13,7 @@ import { useAuth, isAdmin } from '@/stores/auth';
 import { useUi } from '@/stores/ui';
 import { liveSocket } from '@/lib/socket';
 import { Badge, Button, Confirm, cx, Empty, ErrorState, IconButton, Page, Skeleton, StatusPill, Tip } from '@/components/ui';
+import { purposeLabel, resultLabel } from '@/lib/visits';
 import { dotHtml } from './live/markers';
 
 const SPEED_RAMP = ['#9fd8db', '#4fb8bd', '#0b6e75', '#05383c'];
@@ -271,12 +272,17 @@ function SessionView({ sessionId }: { sessionId: string }) {
                 }
                 return null;
               })}
-              {items.filter((it) => it.kind === 'VISIT').map((it, i) => {
-                const c = it.data as { client?: string; lat?: number; lng?: number };
-                const v = (timeline.data?.items ?? []).indexOf(it);
-                const pos = pts.find((p) => p.t >= new Date(it.at).getTime()) ?? pts[pts.length - 1];
+              {items.filter((it) => it.kind === 'VISIT').map((it, n) => {
+                const c = it.data as { client?: string; lat?: number; lng?: number; result?: string | null; outcome?: string | null; purpose?: string | null; durationS?: number | null };
+                const v = items.indexOf(it);
+                const pos = c.lat != null && c.lng != null ? { lat: c.lat, lng: c.lng } : pts.find((p) => p.t >= new Date(it.at).getTime()) ?? pts[pts.length - 1];
                 if (!pos) return null;
-                return <MapMarker key={'v' + i} position={[c.lat ?? pos.lat, c.lng ?? pos.lng]} glide={false} size={28} zIndex={hoverIdx === v ? 950 : 700} html={`<div style="display:grid;place-items:center;width:28px;height:28px;border-radius:8px 8px 8px 2px;background:var(--raised);border:2px solid var(--accent);color:var(--accent);font-weight:700;font-size:12px">C</div>`} tooltip={`Visit: ${c.client}`} />;
+                const hl = hoverIdx === v || activeIdx === v;
+                const label = resultLabel(c.result ?? null, c.outcome);
+                const color = it.endAt ? 'var(--accent)' : 'var(--moving)';
+                const name = String(c.client ?? 'Visit').replace(/[<>&"]/g, '');
+                const html = `<div style="display:flex;align-items:center;gap:4px;transform:translate(0,0)"><div style="display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:${color};color:white;font-weight:700;font-size:12px;border:2px solid white;box-shadow:0 1px 3px rgba(0,0,0,.25)">${n + 1}</div>${hl ? `<div style="white-space:nowrap;background:var(--raised);border:1px solid var(--line-strong);border-radius:6px;padding:2px 6px;font-size:12px;font-weight:600;color:var(--ink)">${name}</div>` : ''}</div>`;
+                return <MapMarker key={'v' + it.data.id} position={[pos.lat, pos.lng]} glide={false} size={26} zIndex={hl ? 960 : 700} html={html} tooltip={`${n + 1}. ${c.client} · ${time(it.at)}${it.endAt ? '–' + time(it.endAt) : ' (still there)'}${label ? ' · ' + label : ''}`} onClick={() => setHoverIdx(v)} />;
               })}
               {playhead && <MapMarker position={playhead} glide={false} size={22} zIndex={1000} html={`<div class="ft-pin" data-status="ON_DUTY_MOVING" style="width:22px;height:22px;font-size:0"></div>`} />}
               {hoverIdx !== null && items[hoverIdx]?.data.lat != null && <MapCircle center={[items[hoverIdx].data.lat as number, items[hoverIdx].data.lng as number]} radiusM={80} color="var(--accent)" />}
@@ -316,7 +322,7 @@ function StatCards({ s, visits }: { s: Session; visits: number }) {
         </div>
         <p className="mt-1.5 text-xs text-ink-3">{duration(s.movingTimeS)} moving, {duration(s.stoppedTimeS)} stopped</p>
       </div>
-      <div className="panel p-4"><p className="text-sm text-ink-2">Client visits</p><p className="text-2xl font-semibold">{visits}</p></div>
+      <div className="panel p-4"><p className="text-sm text-ink-2">Shop visits</p><p className="text-2xl font-semibold">{visits}</p></div>
       <Tip label={s.risk.reasons.length ? s.risk.reasons.map(humanize).join(', ') : 'No warning signs in this session'}>
         <div className="panel cursor-help p-4" tabIndex={0}>
           <p className="flex items-center gap-1.5 text-sm text-ink-2"><ShieldAlert className="size-4" style={{ color: riskTone }} aria-hidden />Risk</p>
@@ -366,7 +372,7 @@ const KIND: Record<TimelineItem['kind'], { icon: typeof Clock; color: string; la
   PUNCH_IN: { icon: LogIn, color: 'var(--moving)', label: 'Punched in' },
   PUNCH_OUT: { icon: LogOut, color: 'var(--crit)', label: 'Punched out' },
   STOP: { icon: MapPin, color: 'var(--stopped)', label: 'Stop' },
-  VISIT: { icon: Building2, color: 'var(--accent)', label: 'Visit' },
+  VISIT: { icon: Store, color: 'var(--accent)', label: 'Shop visit' },
   GAP: { icon: AlertTriangle, color: '#d28e05', label: 'Gap' },
   EVENT: { icon: Radio, color: 'var(--ink-3)', label: 'Phone event' },
 };
@@ -415,7 +421,7 @@ function Timeline({ items, loading, activeIdx, hoverIdx, onHover, onPick, selfie
             const sub =
               it.kind === 'STOP' ? (d.address ? String(d.address).split(',').slice(0, 3).join(',') : 'Finding the address') :
               it.kind === 'GAP' ? `Likely cause: ${humanize(String(d.cause))}. About ${km(Number(d.estimatedDistanceM))} estimated.` :
-              it.kind === 'VISIT' ? `${d.outcome ? humanize(String(d.outcome)) : 'In progress'}${(d.flags as unknown as string[])?.length ? `, flagged ${(d.flags as unknown as string[]).map(humanize).join(', ').toLowerCase()}` : ''}` :
+              it.kind === 'VISIT' ? [purposeLabel((d.purpose as string) ?? null), resultLabel((d.result as string) ?? null, d.outcome as string) ?? 'Still at the shop', d.durationS != null ? duration(Number(d.durationS)) : null, d.followUpDate ? `follow-up ${day(String(d.followUpDate))}` : null].filter(Boolean).join(' · ') :
               it.kind === 'PUNCH_OUT' && d.reason ? humanize(String(d.reason)) :
               it.kind === 'PUNCH_IN' && (d.flags as unknown as string[])?.filter((f) => f !== 'NO_SELFIE').length ? `Flags: ${(d.flags as unknown as string[]).filter((f) => f !== 'NO_SELFIE').map(humanize).join(', ')}` : '';
             return (
@@ -440,6 +446,7 @@ function Timeline({ items, loading, activeIdx, hoverIdx, onHover, onPick, selfie
                   </div>
                   {sub && <p className="text-xs text-ink-2">{sub}</p>}
                   {it.kind === 'PUNCH_IN' && selfieKey && <div className="mt-2"><Selfie k={selfieKey} /></div>}
+                  {it.kind === 'VISIT' && d.remarks && <p className="mt-0.5 line-clamp-2 text-xs text-ink-3">“{String(d.remarks)}”</p>}
                   {it.kind === 'VISIT' && (it.data.flags as string[])?.length > 0 && <div className="mt-1 flex flex-wrap gap-1">{(it.data.flags as string[]).map((f) => <Badge key={f} tone="warn">{humanize(f)}</Badge>)}</div>}
                 </div>
               </li>
