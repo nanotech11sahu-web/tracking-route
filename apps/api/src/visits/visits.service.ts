@@ -378,6 +378,7 @@ export class VisitsService {
     if (f.clientId) (where.push('v.client_id = ?'), params.push(f.clientId));
     if (f.outcome) (where.push('v.outcome = ?'), params.push(f.outcome));
     if (f.flagged) where.push("JSON_LENGTH(v.flags) > 0");
+    if (!f.includeOld) where.push('v.business_id IS NOT NULL');
     if (f.businessId) (where.push('v.business_id = ?'), params.push(f.businessId));
     if (f.purpose) (where.push('v.purpose = ?'), params.push(f.purpose));
     if (f.result) (where.push('v.result = ?'), params.push(f.result));
@@ -431,6 +432,8 @@ export interface VisitFilter {
   followUp?: 'due' | 'upcoming' | 'any';
   search?: string;
   flagged?: boolean;
+  /** Also list visits made with the old app (no business). Hidden by default. */
+  includeOld?: boolean;
   cursor?: string;
   limit: number;
 }

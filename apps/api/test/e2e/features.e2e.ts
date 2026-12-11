@@ -201,9 +201,9 @@ describe('visits', () => {
     expect(r.body.data.every((v: { checkOutAt: string | null }) => v.checkOutAt)).toBe(true);
   });
   it('V9. admin filters visits; a North manager cannot see South visits', async () => {
-    const all = await admin.get('/admin/visits');
+    const all = await admin.get('/admin/visits?includeOld=true');
     expect(all.body.data).toHaveLength(3);
-    const flagged = await admin.get('/admin/visits?flagged=true');
+    const flagged = await admin.get('/admin/visits?flagged=true&includeOld=true');
     expect(flagged.body.data).toHaveLength(3);
     const orders = await admin.get('/admin/visits?outcome=ORDER');
     expect(orders.body.data.map((v: { id: string }) => v.id)).toEqual([visitId]);
