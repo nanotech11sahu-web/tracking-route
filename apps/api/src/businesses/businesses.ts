@@ -1,9 +1,10 @@
-import { Body, Controller, Get, HttpCode, Injectable, Module, Param, Patch, Post, Query, Res, UploadedFile, UseInterceptors } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Injectable, Logger, Module, OnApplicationBootstrap, Optional, Param, Patch, Post, Query, Res, UploadedFile, UseInterceptors } from '@nestjs/common';
+import { JobRunner } from '../jobs/job-runner';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { IsIn, IsOptional, IsString, MaxLength } from 'class-validator';
 import type { Response } from 'express';
 import ExcelJS from 'exceljs';
-import { randomUUID } from 'node:crypto';
+import JSZip from 'jszip';
 import { z } from 'zod';
 import { BUSINESS_SOURCES, LIMITS, PATTERNS, stripHtml, type BusinessSource } from '@fieldtrack/shared';
 import { DbService, Param as P } from '../db/db.service';
@@ -118,15 +119,57 @@ function cellText(v: ExcelJS.CellValue): string {
 }
 
 export interface ImportResult {
-  batch: string;
-  totalRows: number;
-  created: number;
   skipped: Array<{ row: number; name: string; reason: string }>;
 }
 
+const IMPORT_BATCH = 200;
+
+interface ImportRow {
+  id: number;
+  file_name: string;
+  status: string;
+  total_rows: number;
+  processed_rows: number;
+  created_count: number;
+  skipped: unknown;
+  error: string | null;
+  created_at: Date;
+  finished_at: Date | null;
+}
+
+/** Removes cell notes and their drawings from an .xlsx so the reader can open files written by other tools. */
+async function stripNotes(file: Buffer): Promise<Buffer> {
+  const zip = await JSZip.loadAsync(file);
+  for (const name of Object.keys(zip.files)) {
+    if (/^xl\/(comments\d*\.xml|threadedComments\/|persons\/|drawings\/vmlDrawing)/.test(name)) zip.remove(name);
+  }
+  for (const name of Object.keys(zip.files).filter((n) => /^xl\/worksheets\/(_rels\/)?sheet\d+\.xml(\.rels)?$/.test(n))) {
+    const xml = await zip.file(name)!.async('string');
+    const cleaned = name.includes('_rels')
+      ? xml.replace(/<Relationship [^>]*Type="[^"]*\/(comments|vmlDrawing|threadedComment)"[^>]*\/>/g, '')
+      : xml.replace(/<legacyDrawing [^>]*\/>/g, '');
+    zip.file(name, cleaned);
+  }
+  const types = zip.file('[Content_Types].xml');
+  if (types) zip.file('[Content_Types].xml', (await types.async('string')).replace(/<Override [^>]*PartName="\/xl\/(comments\d*\.xml|threadedComments\/[^"]*|persons\/[^"]*)"[^>]*\/>/g, ''));
+  return zip.generateAsync({ type: 'nodebuffer' });
+}
+
+const parseJsonSafe = (v: unknown): unknown => {
+  if (v === null || v === undefined) return null;
+  if (typeof v !== 'string') return v;
+  try {
+    return JSON.parse(v);
+  } catch {
+    return null;
+  }
+};
+
 @Injectable()
-export class BusinessesService {
-  constructor(private readonly db: DbService, private readonly audit: AuditService, private readonly maps: MapsService) {}
+export class BusinessesService implements OnApplicationBootstrap {
+  private readonly log = new Logger('BusinessImport');
+
+  constructor(private readonly db: DbService, private readonly audit: AuditService, private readonly maps: MapsService, @Optional() private readonly jobs?: JobRunner) {}
 
   view(b: BusinessRow) {
     return {
@@ -298,12 +341,19 @@ export class BusinessesService {
     return Buffer.from(await wb.xlsx.writeBuffer());
   }
 
-  async import(who: AdminPrincipal, file: Buffer, meta: ReqMeta): Promise<ImportResult> {
-    const wb = new ExcelJS.Workbook();
+  /** Reads the sheet and returns the non-empty data rows. Throws INVALID_FILE for a file that is not the template. */
+  async parseWorkbook(file: Buffer): Promise<Array<{ row: number; data: Record<string, string> }>> {
+    let wb = new ExcelJS.Workbook();
     try {
       await wb.xlsx.load(file as unknown as ArrayBuffer);
     } catch {
-      throw new AppError('INVALID_FILE', 'This file could not be read. Upload the .xlsx template (Excel 2007 or later).');
+      // Some tools (LibreOffice, Google Sheets, Python) write cell notes the Excel reader trips over; the notes don't matter here.
+      try {
+        wb = new ExcelJS.Workbook();
+        await wb.xlsx.load((await stripNotes(file)) as unknown as ArrayBuffer);
+      } catch {
+        throw new AppError('INVALID_FILE', 'This file could not be read. Upload the .xlsx template (Excel 2007 or later).');
+      }
     }
     const ws = wb.worksheets.find((w) => w.name.toLowerCase() === 'businesses') ?? wb.worksheets[0];
     if (!ws) throw new AppError('INVALID_FILE', 'The file has no sheets');
@@ -322,48 +372,114 @@ export class BusinessesService {
     });
     if (!rows.length) throw new AppError('INVALID_FILE', 'The sheet has no businesses under the headings');
     if (rows.length > LIMITS.maxImportRows) throw new AppError('INVALID_FILE', `The file has ${rows.length} rows. Upload at most ${LIMITS.maxImportRows} rows at a time.`);
+    return rows;
+  }
 
-    const batch = randomUUID();
-    const skipped: ImportResult['skipped'] = [];
-    const seen = new Map<string, number>();
-    const existing = new Set(
-      (await this.db.q<{ mobile: string }>('SELECT mobile FROM businesses WHERE company_id = ? AND mobile IS NOT NULL', [who.companyId])).map((r) => r.mobile),
+  /** Queues an import and returns at once. The file is kept in the job row so the import survives a restart. */
+  async queueImport(who: AdminPrincipal, file: Buffer, fileName: string, meta: ReqMeta) {
+    const busy = await this.db.one<{ c: number }>("SELECT COUNT(*) AS c FROM business_imports WHERE company_id = ? AND status IN ('QUEUED','RUNNING')", [who.companyId]);
+    if (Number(busy?.c ?? 0) >= 3) throw new AppError('RATE_LIMITED', 'Three uploads are already waiting. Let them finish first.');
+    const r = await this.db.exec('INSERT INTO business_imports (company_id, user_id, file_name, file) VALUES (?,?,?,?)', [who.companyId, who.id, fileName.slice(0, 255), file]);
+    await this.audit.record({ companyId: who.companyId, actorType: 'USER', actorId: who.id, action: 'business.import_queued', entity: 'business_import', entityId: r.insertId, after: { fileName }, ...meta });
+    this.enqueue(r.insertId);
+    return this.importStatus(who.companyId, r.insertId);
+  }
+
+  enqueue(id: number) {
+    this.jobs?.enqueue('business-import:' + id, () => this.runImport(id));
+  }
+
+  /** Processes one queued import in batches, saving progress after each batch so it can resume where it stopped. */
+  async runImport(id: number) {
+    const job = await this.db.one<{ id: number; company_id: number; user_id: number; status: string; processed_rows: number; created_count: number; skipped: unknown; file: Buffer | null }>(
+      'SELECT id, company_id, user_id, status, processed_rows, created_count, skipped, file FROM business_imports WHERE id = ?',
+      [id],
     );
-    const good: Array<P[]> = [];
-    for (const { row, data } of rows) {
-      const parsed = adminBusinessSchema.safeParse({ ...data, mobile: data.mobile || undefined });
-      if (!parsed.success) {
-        const first = parsed.error.issues[0];
-        skipped.push({ row, name: data.name ?? '', reason: `${TEMPLATE.find((t) => t.key === first.path[0])?.header ?? first.path[0]}: ${first.message}` });
-        continue;
+    if (!job || job.status === 'DONE' || job.status === 'FAILED' || !job.file) return;
+    const companyId = Number(job.company_id);
+    try {
+      const rows = await this.parseWorkbook(Buffer.from(job.file));
+      await this.db.exec("UPDATE business_imports SET status = 'RUNNING', total_rows = ?, started_at = COALESCE(started_at, NOW(3)) WHERE id = ?", [rows.length, id]);
+      const skipped: ImportResult['skipped'] = Array.isArray(parseJsonSafe(job.skipped)) ? (parseJsonSafe(job.skipped) as ImportResult['skipped']) : [];
+      let created = Number(job.created_count);
+      const seen = new Map<string, number>();
+      // Rows already handled before a restart still count for the "repeated in this file" check.
+      for (const { row, data } of rows.slice(0, job.processed_rows)) {
+        const m = normalizeMobile(data.mobile ?? '');
+        if (PATTERNS.phone.test(m) && !seen.has(m)) seen.set(m, row);
       }
-      const v = parsed.data;
-      if (v.mobile) {
-        if (existing.has(v.mobile)) {
-          skipped.push({ row, name: v.name, reason: `Mobile ${v.mobile} is already saved` });
-          continue;
+      for (let i = job.processed_rows; i < rows.length; i += IMPORT_BATCH) {
+        const batch = rows.slice(i, i + IMPORT_BATCH);
+        const mobiles = batch.map((b) => normalizeMobile(b.data.mobile ?? '')).filter((m) => PATTERNS.phone.test(m));
+        const existing = new Set(
+          mobiles.length ? (await this.db.q<{ mobile: string }>('SELECT mobile FROM businesses WHERE company_id = ? AND mobile IN (?)', [companyId, mobiles])).map((r) => r.mobile) : [],
+        );
+        const good: Array<{ row: number; name: string; values: P[] }> = [];
+        for (const { row, data } of batch) {
+          const parsed = adminBusinessSchema.safeParse({ ...data, mobile: data.mobile || undefined });
+          if (!parsed.success) {
+            const first = parsed.error.issues[0];
+            skipped.push({ row, name: data.name ?? '', reason: `${TEMPLATE.find((t) => t.key === first.path[0])?.header ?? first.path[0]}: ${first.message}` });
+            continue;
+          }
+          const v = parsed.data;
+          if (v.mobile) {
+            if (seen.has(v.mobile)) {
+              skipped.push({ row, name: v.name, reason: `Mobile ${v.mobile} is repeated (first on row ${seen.get(v.mobile)})` });
+              continue;
+            }
+            seen.set(v.mobile, row);
+            if (existing.has(v.mobile)) {
+              skipped.push({ row, name: v.name, reason: `Mobile ${v.mobile} is already saved` });
+              continue;
+            }
+          }
+          good.push({ row, name: v.name, values: [companyId, v.name, v.contactName ?? v.name, v.mobile ?? null, v.address ?? null, v.city ?? null, v.pincode ?? null, v.category ?? null, 'EXCEL', String(id), job.user_id] });
         }
-        if (seen.has(v.mobile)) {
-          skipped.push({ row, name: v.name, reason: `Mobile ${v.mobile} is repeated (first on row ${seen.get(v.mobile)})` });
-          continue;
+        if (good.length) {
+          const r = await this.db.exec(
+            `INSERT IGNORE INTO businesses (company_id, name, contact_name, mobile, address, city, pincode, category, source, import_batch, created_by_user_id) VALUES ${good.map(() => '(?,?,?,?,?,?,?,?,?,?,?)').join(',')}`,
+            good.flatMap((g) => g.values),
+          );
+          created += r.affectedRows;
+          if (r.affectedRows < good.length) skipped.push({ row: 0, name: '', reason: `${good.length - r.affectedRows} rows were saved by someone else at the same time and were skipped` });
         }
-        seen.set(v.mobile, row);
+        await this.db.exec('UPDATE business_imports SET processed_rows = ?, created_count = ?, skipped = ? WHERE id = ?', [Math.min(i + IMPORT_BATCH, rows.length), created, JSON.stringify(skipped), id]);
       }
-      good.push([who.companyId, v.name, v.contactName ?? v.name, v.mobile ?? null, v.address ?? null, v.city ?? null, v.pincode ?? null, v.category ?? null, 'EXCEL', batch, who.id]);
+      skipped.sort((a, b) => a.row - b.row);
+      await this.db.exec("UPDATE business_imports SET status = 'DONE', skipped = ?, file = NULL, finished_at = NOW(3) WHERE id = ?", [JSON.stringify(skipped), id]);
+      await this.audit.record({ companyId, actorType: 'USER', actorId: Number(job.user_id), action: 'business.import', entity: 'business_import', entityId: id, after: { totalRows: rows.length, created, skipped: skipped.length } });
+    } catch (e) {
+      const message = e instanceof AppError ? e.message : 'The import stopped because of a server error. Upload the file again.';
+      if (!(e instanceof AppError)) this.log.error(`Business import ${id} failed: ${(e as Error).message}`);
+      await this.db.exec("UPDATE business_imports SET status = 'FAILED', error = ?, file = NULL, finished_at = NOW(3) WHERE id = ?", [message.slice(0, 500), id]);
     }
-    let created = 0;
-    for (let i = 0; i < good.length; i += 500) {
-      const chunk = good.slice(i, i + 500);
-      const r = await this.db.exec(
-        `INSERT IGNORE INTO businesses (company_id, name, contact_name, mobile, address, city, pincode, category, source, import_batch, created_by_user_id) VALUES ${chunk.map(() => '(?,?,?,?,?,?,?,?,?,?,?)').join(',')}`,
-        chunk.flat(),
-      );
-      created += r.affectedRows;
-    }
-    if (created < good.length) skipped.push({ row: 0, name: '', reason: `${good.length - created} rows were saved by someone else at the same time and were skipped` });
-    skipped.sort((a, b) => a.row - b.row);
-    await this.audit.record({ companyId: who.companyId, actorType: 'USER', actorId: who.id, action: 'business.import', entity: 'business', entityId: batch, after: { totalRows: rows.length, created, skipped: skipped.length }, ...meta });
-    return { batch, totalRows: rows.length, created, skipped };
+  }
+
+  async importStatus(companyId: number, id: number) {
+    const r = await this.db.one<ImportRow>('SELECT id, file_name, status, total_rows, processed_rows, created_count, skipped, error, created_at, finished_at FROM business_imports WHERE id = ? AND company_id = ?', [id, companyId]);
+    if (!r) throw notFound('Import');
+    return this.importView(r);
+  }
+
+  async recentImports(companyId: number) {
+    const rows = await this.db.q<ImportRow>('SELECT id, file_name, status, total_rows, processed_rows, created_count, NULL AS skipped, error, created_at, finished_at FROM business_imports WHERE company_id = ? ORDER BY id DESC LIMIT 10', [companyId]);
+    return rows.map((r) => this.importView(r));
+  }
+
+  private importView(r: ImportRow) {
+    const skipped = (parseJsonSafe(r.skipped) as ImportResult['skipped'] | null) ?? [];
+    return {
+      id: String(r.id), fileName: r.file_name, status: r.status as 'QUEUED' | 'RUNNING' | 'DONE' | 'FAILED',
+      totalRows: Number(r.total_rows), processedRows: Number(r.processed_rows), created: Number(r.created_count), skippedCount: skipped.length, skipped,
+      error: r.error, createdAt: iso(r.created_at), finishedAt: iso(r.finished_at),
+    };
+  }
+
+  /** On start-up, put back imports that were waiting or half done when the server stopped. */
+  async onApplicationBootstrap() {
+    const rows = await this.db.q<{ id: number }>("SELECT id FROM business_imports WHERE status IN ('QUEUED','RUNNING') AND file IS NOT NULL ORDER BY id").catch(() => []);
+    for (const r of rows) this.enqueue(Number(r.id));
   }
 
   async export(who: AdminPrincipal): Promise<Buffer> {
@@ -422,10 +538,22 @@ export class BusinessesAdminController {
     res.send(await this.svc.export(who));
   }
 
-  @AdminOnly() @Post('import') @HttpCode(200) @UseInterceptors(excelUpload)
+  /** Queues the import and answers at once (202); poll GET imports/:id for progress. */
+  @AdminOnly() @Post('import') @HttpCode(202) @UseInterceptors(excelUpload)
   import(@Auth() who: AdminPrincipal, @UploadedFile() file: Express.Multer.File | undefined, @Meta() meta: ReqMeta) {
     if (!file?.buffer?.length) throw new AppError('VALIDATION_FAILED', 'Choose the filled-in Excel file to upload', 400, [{ field: 'file', code: 'required', message: 'Attach the .xlsx file' }]);
-    return this.svc.import(who, file.buffer, meta);
+    if (file.buffer.subarray(0, 2).toString('latin1') !== 'PK') throw new AppError('INVALID_FILE', 'This file could not be read. Upload the .xlsx template (Excel 2007 or later).');
+    return this.svc.queueImport(who, file.buffer, file.originalname || 'businesses.xlsx', meta);
+  }
+
+  @Dashboard() @Get('imports')
+  imports(@Auth() who: AdminPrincipal) {
+    return this.svc.recentImports(who.companyId);
+  }
+
+  @Dashboard() @Get('imports/:id')
+  importStatus(@Auth() who: AdminPrincipal, @Param('id') id: string) {
+    return this.svc.importStatus(who.companyId, parseId(id));
   }
 
   @Dashboard() @Post()

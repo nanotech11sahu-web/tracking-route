@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ColumnDef } from '@tanstack/react-table';
 import { CheckCircle2, Download, FileSpreadsheet, Plus, Store, Upload } from 'lucide-react';
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { api, ApiError, qs } from '@/lib/api';
 import { ago } from '@/lib/format';
@@ -15,7 +15,7 @@ import { Badge, Button, Drawer, Empty, Field, Input, Page, PageHeader, Segmented
 type Draft = { id?: string; name: string; contactName: string; sameAsName: boolean; mobile: string; address: string; city: string; pincode: string; category: string; isActive: boolean };
 const blank: Draft = { name: '', contactName: '', sameAsName: false, mobile: '', address: '', city: '', pincode: '', category: '', isActive: true };
 
-interface ImportResult { batch: string; totalRows: number; created: number; skipped: Array<{ row: number; name: string; reason: string }> }
+interface ImportJob { id: string; fileName: string; status: 'QUEUED' | 'RUNNING' | 'DONE' | 'FAILED'; totalRows: number; processedRows: number; created: number; skippedCount: number; skipped: Array<{ row: number; name: string; reason: string }>; error: string | null; createdAt: string | null; finishedAt: string | null }
 interface Summary { total: number; active: number; excel: number; app: number; cities: string[] }
 
 export function BusinessesUploadPage() {
@@ -215,34 +215,46 @@ export function BusinessesPage({ startUpload = false }: { startUpload?: boolean 
 function ImportDrawer({ open, onOpenChange, onDone }: { open: boolean; onOpenChange: (o: boolean) => void; onDone: () => void }) {
   const input = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
-  const [result, setResult] = useState<ImportResult | null>(null);
   const [error, setError] = useState('');
+  const [jobId, setJobId] = useState<string | null>(null);
+  const finished = useRef<string | null>(null);
+
+  const job = useQuery({
+    queryKey: ['business-import', jobId],
+    queryFn: () => api.get<ImportJob>(`/admin/businesses/imports/${jobId}`),
+    enabled: !!jobId,
+    refetchInterval: (q) => (q.state.data && (q.state.data.status === 'DONE' || q.state.data.status === 'FAILED') ? false : 1000),
+  });
+  const recent = useQuery({ queryKey: ['business-imports'], queryFn: () => api.get<ImportJob[]>('/admin/businesses/imports'), enabled: open });
+  const j = job.data;
+  const running = !!j && (j.status === 'QUEUED' || j.status === 'RUNNING');
+
+  useEffect(() => {
+    if (!j || finished.current === j.id || running) return;
+    finished.current = j.id;
+    onDone();
+    void recent.refetch();
+    if (j.status === 'DONE') toast.success(`${j.created} businesses added from ${j.fileName}`);
+    else toast.error(j.error ?? 'The upload failed');
+    // react only to the job finishing
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [j?.status, j?.id]);
+
   const upload = useMutation({
     mutationFn: (f: File) => {
       const fd = new FormData();
       fd.append('file', f);
-      return api.post<ImportResult>('/admin/businesses/import', fd);
+      return api.post<ImportJob>('/admin/businesses/import', fd);
     },
     onSuccess: (r) => {
-      setResult(r);
+      setJobId(r.id);
       setFile(null);
       if (input.current) input.current.value = '';
-      onDone();
-      toast.success(`${r.created} businesses added`);
     },
     onError: (e) => setError((e as Error).message),
   });
-  const close = (o: boolean) => {
-    if (!o) {
-      setResult(null);
-      setFile(null);
-      setError('');
-    }
-    onOpenChange(o);
-  };
   const pick = (f: File | null) => {
     setError('');
-    setResult(null);
     if (f && !/\.xlsx$/i.test(f.name)) {
       setError('Choose an .xlsx file. Save the sheet as "Excel Workbook" first.');
       return;
@@ -253,28 +265,29 @@ function ImportDrawer({ open, onOpenChange, onDone }: { open: boolean; onOpenCha
     }
     setFile(f);
   };
+  const pct = j && j.totalRows ? Math.round((j.processedRows / j.totalRows) * 100) : 0;
 
   return (
     <Drawer
       open={open}
-      onOpenChange={close}
+      onOpenChange={onOpenChange}
       title="Upload businesses from Excel"
       width="max-w-xl"
       footer={
         <>
-          <Button onClick={() => close(false)}>{result ? 'Done' : 'Cancel'}</Button>
-          {!result && <Button variant="primary" disabled={!file} busy={upload.isPending} onClick={() => file && upload.mutate(file)}><Upload className="size-4" />Upload</Button>}
+          <Button onClick={() => onOpenChange(false)}>{running ? 'Close (keeps running)' : 'Close'}</Button>
+          <Button variant="primary" disabled={!file || running} busy={upload.isPending} onClick={() => file && upload.mutate(file)}><Upload className="size-4" />Upload</Button>
         </>
       }
     >
       <ol className="grid gap-5">
         <li className="grid gap-2">
           <p className="font-medium">1. Download the template</p>
-          <p className="text-sm text-ink-2">Fill one business per row. Only <strong>Business Name</strong> is required. Keep the headings in the first row as they are.</p>
+          <p className="text-sm text-ink-2">Fill one business per row. Only <strong>Business Name</strong> is required. Keep the headings in the first row as they are. Up to 5,000 rows per file.</p>
           <div><Button size="sm" onClick={() => void api.download('/admin/businesses/template.xlsx').catch((e: Error) => toast.error(e.message))}><FileSpreadsheet className="size-4" />Download template</Button></div>
         </li>
         <li className="grid gap-2">
-          <p className="font-medium">2. Choose the filled-in file</p>
+          <p className="font-medium">2. Choose the filled-in file and upload</p>
           <label
             className="flex cursor-pointer flex-col items-center gap-2 rounded-lg border border-dashed border-line-strong p-6 text-center text-sm text-ink-2 hover:border-accent"
             onDragOver={(e) => e.preventDefault()}
@@ -285,23 +298,38 @@ function ImportDrawer({ open, onOpenChange, onDone }: { open: boolean; onOpenCha
             <input ref={input} type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" className="sr-only" onChange={(e) => pick(e.target.files?.[0] ?? null)} />
           </label>
           {error && <p className="text-sm text-crit" role="alert">{error}</p>}
+          <p className="text-xs text-ink-3">The file is checked and saved in the background in batches. You can close this panel; you'll get a message when it's done.</p>
         </li>
       </ol>
 
-      {result && (
-        <section className="mt-6 grid gap-3" aria-label="Upload result">
-          <div className="flex items-center gap-2 rounded-md border border-line bg-raised p-3">
-            <CheckCircle2 className="size-5 text-moving" aria-hidden />
-            <p className="text-sm"><strong>{result.created}</strong> of {result.totalRows} rows added.{result.skipped.length ? ` ${result.skipped.length} skipped.` : ''}</p>
+      {j && (
+        <section className="mt-6 grid gap-3" aria-label="Upload progress" aria-live="polite">
+          <div className="rounded-md border border-line bg-raised p-3">
+            <div className="flex items-center justify-between gap-2 text-sm">
+              <span className="truncate font-medium">{j.fileName}</span>
+              <span className="shrink-0 text-ink-2">{j.status === 'QUEUED' ? 'Waiting in queue' : j.status === 'RUNNING' ? `${pct}%` : j.status === 'DONE' ? 'Done' : 'Failed'}</span>
+            </div>
+            {(j.status === 'RUNNING' || j.status === 'QUEUED') && (
+              <>
+                <div className="mt-2 h-2 overflow-hidden rounded-full bg-[color-mix(in_srgb,var(--ink)_8%,transparent)]" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
+                  <div className="h-full rounded-full bg-accent transition-[width] duration-300" style={{ width: `${pct}%` }} />
+                </div>
+                <p className="mt-1.5 text-xs text-ink-3">{j.totalRows ? `${j.processedRows.toLocaleString('en-IN')} of ${j.totalRows.toLocaleString('en-IN')} rows checked · ${j.created} added so far` : 'Reading the file…'}</p>
+              </>
+            )}
+            {j.status === 'DONE' && (
+              <p className="mt-1 flex items-center gap-1.5 text-sm"><CheckCircle2 className="size-4 text-moving" aria-hidden /><strong>{j.created}</strong>&nbsp;of {j.totalRows} rows added.{j.skippedCount ? ` ${j.skippedCount} skipped.` : ''}</p>
+            )}
+            {j.status === 'FAILED' && <p className="mt-1 text-sm text-crit" role="alert">{j.error}</p>}
           </div>
-          {result.skipped.length > 0 && (
+          {j.status === 'DONE' && j.skipped.length > 0 && (
             <div className="panel overflow-hidden">
               <p className="border-b border-line px-4 py-2.5 text-sm font-medium">Skipped rows: fix these in the sheet and upload again</p>
               <div className="max-h-72 overflow-auto">
                 <table className="w-full text-sm">
                   <thead className="sticky top-0 bg-surface text-left text-xs text-ink-3"><tr><th className="px-4 py-2 font-medium">Row</th><th className="px-4 py-2 font-medium">Business</th><th className="px-4 py-2 font-medium">Reason</th></tr></thead>
                   <tbody>
-                    {result.skipped.map((r, i) => (
+                    {j.skipped.map((r, i) => (
                       <tr key={i} className="border-t border-line"><td className="px-4 py-2 tabular-nums">{r.row || '—'}</td><td className="px-4 py-2">{r.name || '—'}</td><td className="px-4 py-2 text-ink-2">{r.reason}</td></tr>
                     ))}
                   </tbody>
@@ -309,6 +337,22 @@ function ImportDrawer({ open, onOpenChange, onDone }: { open: boolean; onOpenCha
               </div>
             </div>
           )}
+        </section>
+      )}
+
+      {!!recent.data?.length && (
+        <section className="mt-6" aria-label="Recent uploads">
+          <p className="mb-2 text-xs font-medium text-ink-3">Recent uploads</p>
+          <ul className="panel divide-y divide-line">
+            {recent.data.map((r) => (
+              <li key={r.id}>
+                <button onClick={() => setJobId(r.id)} className="flex w-full cursor-pointer items-center justify-between gap-3 px-4 py-2.5 text-left text-sm hover:bg-accent-soft">
+                  <span className="min-w-0"><span className="block truncate">{r.fileName}</span><span className="text-xs text-ink-3">{r.createdAt ? ago(r.createdAt) : ''}</span></span>
+                  <span className="shrink-0 text-xs text-ink-2">{r.status === 'DONE' ? `${r.created} of ${r.totalRows} added` : r.status === 'FAILED' ? 'Failed' : r.status === 'RUNNING' ? `${r.processedRows} of ${r.totalRows}` : 'Waiting'}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
         </section>
       )}
     </Drawer>
