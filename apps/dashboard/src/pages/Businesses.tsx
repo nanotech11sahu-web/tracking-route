@@ -18,7 +18,11 @@ const blank: Draft = { name: '', contactName: '', sameAsName: false, mobile: '',
 interface ImportResult { batch: string; totalRows: number; created: number; skipped: Array<{ row: number; name: string; reason: string }> }
 interface Summary { total: number; active: number; excel: number; app: number; cities: string[] }
 
-export function BusinessesPage() {
+export function BusinessesUploadPage() {
+  return <BusinessesPage startUpload />;
+}
+
+export function BusinessesPage({ startUpload = false }: { startUpload?: boolean } = {}) {
   const me = useAuth((s) => s.me);
   const qc = useQueryClient();
   const [search, setSearch] = useState('');
@@ -27,7 +31,7 @@ export function BusinessesPage() {
   const [city, setCity] = useState('');
   const [draft, setDraft] = useState<Draft | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [importing, setImporting] = useState(false);
+  const [importing, setImporting] = useState(startUpload);
   const s = useDebounced(search, 250);
 
   const summary = useQuery({ queryKey: ['businesses-summary'], queryFn: () => api.get<Summary>('/admin/businesses/summary') });

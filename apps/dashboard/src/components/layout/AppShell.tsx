@@ -132,7 +132,9 @@ export function AppShell() {
     return () => window.removeEventListener('keydown', k);
   }, []);
 
-  const isActive = (to: string) => (to === '/' ? path === '/' : path.startsWith(to));
+  // Highlight only the most specific sidebar item, so /businesses/upload doesn't also light up Businesses.
+  const best = NAV.flatMap((g) => g.items).map((i) => i.to).filter((to) => to !== '/' && (path === to || path.startsWith(to + '/'))).sort((a, b) => b.length - a.length)[0];
+  const isActive = (to: string) => (to === '/' ? path === '/' : to === best || (!best && path.startsWith(to)));
 
   return (
     <div className="flex h-full">

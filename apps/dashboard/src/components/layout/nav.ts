@@ -1,4 +1,4 @@
-import { AppWindow, BarChart3, Bell, CalendarDays, ClipboardList, Hexagon, LayoutDashboard, Map, ScrollText, Settings, Store, UserCog, Users } from 'lucide-react';
+import { AppWindow, BarChart3, Bell, CalendarDays, FileSpreadsheet, ClipboardList, Hexagon, LayoutDashboard, Map, ScrollText, Settings, Store, UserCog, Users } from 'lucide-react';
 import type { Role } from '@/lib/types';
 
 export interface NavItem {
@@ -27,6 +27,7 @@ export const NAV: Array<{ group: string; items: NavItem[] }> = [
       { to: '/attendance', label: 'Attendance', icon: CalendarDays },
       { to: '/visits', label: 'Visits', icon: ClipboardList },
       { to: '/businesses', label: 'Businesses', icon: Store },
+      { to: '/businesses/upload', label: 'Excel upload', icon: FileSpreadsheet, roles: ADMIN },
       { to: '/reports', label: 'Reports', icon: BarChart3 },
     ],
   },
