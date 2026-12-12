@@ -1,3 +1,4 @@
+import logoUrl from '../../assets/logo.png';
 import * as DM from '@radix-ui/react-dropdown-menu';
 import * as Popover from '@radix-ui/react-popover';
 import { useQuery } from '@tanstack/react-query';
@@ -145,11 +146,7 @@ export function AppShell() {
         className="hidden shrink-0 flex-col overflow-hidden border-r border-line bg-surface md:flex"
       >
         <div className="flex h-14 items-center gap-2.5 px-4">
-          <svg viewBox="0 0 24 24" className="size-7 shrink-0 text-accent" aria-hidden>
-            <path d="M4 18c3-1 4-6 8-6s5 4 8 2" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
-            <circle cx="4" cy="18" r="2.4" fill="currentColor" />
-            <circle cx="20" cy="14" r="2.4" fill="var(--moving)" />
-          </svg>
+          <img src={logoUrl} alt="" width="32" height="32" className="size-8 shrink-0" />
           {!collapsed && <span className="text-base font-semibold tracking-tight whitespace-nowrap">PMC SMART TRACK</span>}
         </div>
         <nav className="flex-1 space-y-5 overflow-y-auto px-2 py-3" aria-label="Main">

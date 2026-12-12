@@ -13,6 +13,7 @@ const DATA = {
       '@id': SITE + '#company',
       name: 'Perfect Media Communication (PMC)',
       url: 'https://www.pmcyellowpages.com',
+      logo: SITE + 'logo-512.png',
       telephone: '+919437404000',
       address: { '@type': 'PostalAddress', addressLocality: 'Rourkela', addressRegion: 'Odisha', addressCountry: 'IN' },
     },
@@ -23,6 +24,7 @@ const DATA = {
       url: SITE,
       description: DESCRIPTION,
       applicationCategory: 'BusinessApplication',
+      image: SITE + 'logo-512.png',
       operatingSystem: 'Android, Web',
       publisher: { '@id': SITE + '#company' },
       offers: [
@@ -47,7 +49,9 @@ export function landingPage(html: string): string {
     `<meta property="og:description" content="${DESCRIPTION}">`,
     `<meta property="og:url" content="${SITE}">`,
     '<meta property="og:locale" content="en_IN">',
+    `<meta property="og:image" content="${SITE}logo-512.png">`,
     '<meta name="twitter:card" content="summary">',
+    `<meta name="twitter:image" content="${SITE}logo-512.png">`,
     `<script type="application/ld+json">${JSON.stringify(DATA)}</script>`,
   ].join('');
   const noscript = `<noscript><h1>PMC SMART TRACK: track, manage, achieve</h1><p>${DESCRIPTION}</p><p>Perfect Media Communication (PMC), Rourkela. <a href="https://www.pmcyellowpages.com">www.pmcyellowpages.com</a>. <a href="/app/">Login</a></p></noscript>`;

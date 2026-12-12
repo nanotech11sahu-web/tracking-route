@@ -1,3 +1,4 @@
+import logoUrl from './assets/logo.png';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { RouterProvider } from '@tanstack/react-router';
 import * as Tooltip from '@radix-ui/react-tooltip';
@@ -32,7 +33,7 @@ function App() {
     return (
       <div className="grid h-full place-items-center">
         <div className="flex items-center gap-3 text-ink-2">
-          <span className="size-2 animate-ping rounded-full bg-accent" />
+          <img src={logoUrl} alt="" width="40" height="40" className="size-10" />
           Opening PMC SMART TRACK
         </div>
       </div>

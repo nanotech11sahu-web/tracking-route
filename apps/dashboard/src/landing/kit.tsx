@@ -1,5 +1,6 @@
 import { animate, motion, useInView, useReducedMotion } from 'framer-motion';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import logoUrl from '../assets/logo.png';
 
 export const EASE = [0.16, 1, 0.3, 1] as const;
 export const rupees = (n: number) => '₹' + Math.round(n).toLocaleString('en-IN');
@@ -57,12 +58,5 @@ export function Tabs<T extends string>({ value, onChange, options, label, dark }
 }
 
 export function Logo() {
-  return (
-    <svg viewBox="0 0 32 32" width="34" height="34" aria-hidden>
-      <rect width="32" height="32" rx="9" fill="#0b6e75" />
-      <path d="M7 23c5 0 4-9 9-9s3 5 9-5" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" />
-      <circle cx="7" cy="23" r="2.6" fill="#fff" />
-      <circle cx="25" cy="9" r="3" fill="#fbb315" />
-    </svg>
-  );
+  return <img src={logoUrl} alt="" width="40" height="40" className="size-10 shrink-0" />;
 }
