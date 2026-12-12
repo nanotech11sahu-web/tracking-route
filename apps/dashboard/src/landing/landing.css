@@ -1,0 +1,37 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/schibsted-grotesk';
+
+@theme {
+  --font-sans: 'Schibsted Grotesk Variable', ui-sans-serif, system-ui, sans-serif;
+  --color-deep: #08292d;
+  --color-deep-2: #0e3a3f;
+  --color-teal: #0b6e75;
+  --color-mint: #7fd6d0;
+  --color-ink: #15212b;
+  --color-ink-2: #4a5763;
+  --color-mist: #edf4f4;
+  --color-edge: #d8e3e4;
+  --color-go: #0aac23;
+  --color-sun: #fbb315;
+  --color-bad: #dc3c3d;
+  --color-sky: #257de0;
+}
+
+html { scroll-behavior: smooth; scroll-padding-top: 88px; }
+body { margin: 0; background: #fff; color: var(--color-ink); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+button, summary { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--color-sun); outline-offset: 3px; }
+input[type='range'] { accent-color: var(--color-teal); }
+
+.road-grid {
+  background-image: linear-gradient(rgba(127, 214, 208, 0.07) 1px, transparent 1px), linear-gradient(90deg, rgba(127, 214, 208, 0.07) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+@keyframes ping-ring { from { transform: scale(0.6); opacity: 0.8; } to { transform: scale(2.2); opacity: 0; } }
+.ping-ring { transform-origin: center; transform-box: fill-box; animation: ping-ring 1.8s ease-out infinite; }
+@keyframes dash { to { stroke-dashoffset: -32; } }
+.marching { stroke-dasharray: 8 8; animation: dash 1.2s linear infinite; }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .ping-ring, .marching { animation: none; }
+}

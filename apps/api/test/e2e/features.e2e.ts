@@ -345,3 +345,15 @@ describe('exports', () => {
     expect(r.body.data.filter((a: { action: string }) => a.action === 'report.export').length).toBeGreaterThanOrEqual(3);
   });
 });
+
+describe('public pages', () => {
+  it('serves the landing page at the root, with Login to the dashboard', async () => {
+    const r = await ctx.http.get('/');
+    expect(r.status).toBe(200);
+    expect(r.text).toContain('<div id="landing">');
+  });
+
+  it('keeps the browser test pages reachable', async () => {
+    for (const p of ['/employee.html', '/admin.html']) expect((await ctx.http.get(p)).status).toBe(200);
+  });
+});

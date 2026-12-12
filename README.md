@@ -4,6 +4,7 @@ Field-force attendance and live tracking. One Node process serves:
 
 | Path | What |
 |---|---|
+| `/` | Public landing page with pricing (React, `apps/dashboard/src/landing`); Login goes to `/app/` |
 | `/api/v1/*` | REST API (NestJS 11, MySQL 8.4 / MariaDB 10.11, no ORM) |
 | `/ws` | Live updates for the dashboard (locations, sessions, visits, alerts, exports) |
 | `/app/` | Admin dashboard (React 19 + Vite, built into `apps/api/public/app`) |
