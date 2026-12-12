@@ -4,7 +4,7 @@ import { FOLLOW_UP_REQUIRED_RESULTS, LIMITS, PATTERNS, REMARKS_REQUIRED_RESULTS,
 import { DbService, Param } from '../db/db.service';
 import { AppError, isDupError, notFound } from '../common/errors';
 import { haversine, validCoord } from '../common/geo';
-import { decodeCursor, encodeCursor, parseJson, sid } from '../common/ids';
+import { decodeCursor, encodeCursor, pageNo, parseJson, sid } from '../common/ids';
 import { istDate, iso } from '../common/time';
 import { scopeClause } from '../common/scope';
 import type { AdminPrincipal, EmployeePrincipal } from '../auth/auth.types';
@@ -393,9 +393,18 @@ export class VisitsService {
       where.push('(b.name LIKE ? OR b.mobile LIKE ? OR c.name LIKE ? OR e.name LIKE ? OR e.employee_code LIKE ?)');
       params.push(like, like, like, like, like);
     }
-    const cur = decodeCursor(f.cursor);
+    const page = pageNo(f.page);
+    const cur = page ? null : decodeCursor(f.cursor);
+    let total: number | undefined;
+    if (page) {
+      total = Number((await this.db.one<{ n: number }>(
+        `SELECT COUNT(*) AS n FROM visits v JOIN employees e ON e.id = v.employee_id LEFT JOIN clients c ON c.id = v.client_id LEFT JOIN businesses b ON b.id = v.business_id WHERE ${where.join(' AND ')}`,
+        params,
+      ))?.n ?? 0);
+    }
     if (cur) (where.push('v.id < ?'), params.push(cur));
-    const rows = await this.db.q<VisitRow>(`${this.select} WHERE ${where.join(' AND ')} ORDER BY v.id DESC LIMIT ?`, [...params, f.limit + 1]);
+    const rows = await this.db.q<VisitRow>(`${this.select} WHERE ${where.join(' AND ')} ORDER BY v.id DESC LIMIT ?${page ? ' OFFSET ?' : ''}`, page ? [...params, f.limit, (page - 1) * f.limit] : [...params, f.limit + 1]);
+    if (page) return { items: rows.map((r) => this.view(r)), nextCursor: null, total, page };
     return { items: rows.slice(0, f.limit).map((r) => this.view(r)), nextCursor: rows.length > f.limit ? encodeCursor(rows[f.limit - 1].id) : null };
   }
 
@@ -419,6 +428,7 @@ export class VisitsService {
 }
 
 export interface VisitFilter {
+  page?: string;
   from: Date;
   to: Date;
   employeeId?: number;

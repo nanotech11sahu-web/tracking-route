@@ -3,7 +3,7 @@ import { IsEmail, IsIn, IsOptional, IsString, Length, Matches, MaxLength } from 
 import { passwordProblems, PATTERNS, USER_ROLES, USER_STATUSES, UserRole, UserStatus } from '@fieldtrack/shared';
 import { DbService, Param as P } from '../db/db.service';
 import { AppError, isDupError, notFound } from '../common/errors';
-import { decodeCursor, encodeCursor, pageLimit, parseId } from '../common/ids';
+import { decodeCursor, encodeCursor, pageLimit, pageNo, parseId } from '../common/ids';
 import { iso } from '../common/time';
 import { paged } from '../common/http';
 import { AdminOnly, Auth, Meta, ReqMeta } from '../auth/decorators';
@@ -30,6 +30,7 @@ class UpdateUserDto {
 class ListQuery {
   @IsOptional() @IsIn(USER_ROLES) role?: UserRole;
   @IsOptional() @IsString() cursor?: string;
+  @IsOptional() @Matches(/^\d{1,6}$/) page?: string;
   @IsOptional() @IsString() limit?: string;
 }
 
@@ -61,6 +62,12 @@ export class UsersService {
     const where = ['company_id = ?', 'deleted_at IS NULL'];
     const params: P[] = [who.companyId];
     if (q.role) (where.push('role = ?'), params.push(q.role));
+    const page = pageNo(q.page);
+    if (page) {
+      const total = Number((await this.db.one<{ n: number }>(`SELECT COUNT(*) AS n FROM users WHERE ${where.join(' AND ')}`, params))?.n ?? 0);
+      const rows = await this.db.q<UserRow>(`SELECT * FROM users WHERE ${where.join(' AND ')} ORDER BY id LIMIT ? OFFSET ?`, [...params, limit, (page - 1) * limit]);
+      return { items: rows.map((r) => this.view(r)), nextCursor: null, total, page };
+    }
     const cur = decodeCursor(q.cursor);
     if (cur) (where.push('id > ?'), params.push(cur));
     const rows = await this.db.q<UserRow>(`SELECT * FROM users WHERE ${where.join(' AND ')} ORDER BY id LIMIT ?`, [...params, limit + 1]);

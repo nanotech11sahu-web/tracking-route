@@ -8,13 +8,16 @@ import type { FieldError } from '@fieldtrack/shared';
 export interface Paged<T> {
   items: T[];
   nextCursor: string | null;
+  /** Set when the list was requested with ?page=: total matching rows and the page returned. */
+  total?: number;
+  page?: number;
 }
 
 export class Envelope<T> {
   constructor(public readonly data: T, public readonly meta?: Record<string, unknown>) {}
 }
 
-export const paged = <T>(p: Paged<T>) => new Envelope(p.items, { nextCursor: p.nextCursor });
+export const paged = <T>(p: Paged<T>) => new Envelope(p.items, { nextCursor: p.nextCursor, ...(p.total !== undefined ? { total: p.total } : {}), ...(p.page !== undefined ? { page: p.page } : {}) });
 
 @Injectable()
 export class EnvelopeInterceptor implements NestInterceptor {

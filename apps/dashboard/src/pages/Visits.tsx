@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import type { ColumnDef } from '@tanstack/react-table';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ClipboardList, Download, Image as ImageIcon, List, Map as MapIcon, MapPin, X } from 'lucide-react';
@@ -14,6 +14,7 @@ import { useLive } from '@/stores/live';
 import { useUi } from '@/stores/ui';
 import { MapMarker, MapView, type MapHandle } from '@/maps';
 import { DataTable, SearchInput } from '@/components/DataTable';
+import { Pagination, usePaging } from '@/components/Pagination';
 import { VisitCard } from '@/components/VisitCard';
 import { Badge, Button, Drawer, Empty, IconButton, Input, Page, PageHeader, Segmented, Select, Switch } from '@/components/ui';
 
@@ -45,7 +46,8 @@ export function VisitsPage() {
   const s = useDebounced(search, 250);
 
   const filters = { from, to, employeeId, purpose, result, state: state === 'all' ? undefined : state, followUp, flagged: flagged || undefined, search: s };
-  const q = useQuery({ queryKey: ['visits', filters], queryFn: () => api.page<Visit>('/admin/visits' + qs({ ...filters, limit: 100 })) });
+  const pg = usePaging(filters);
+  const q = useQuery({ queryKey: ['visits', filters, pg.page, pg.size], queryFn: () => api.page<Visit>('/admin/visits' + qs({ ...filters, limit: pg.size, page: pg.page })), placeholderData: keepPreviousData });
   const data = q.data?.data ?? [];
   const open = data.find((v) => v.id === openId) ?? null;
   const filtered = !!(employeeId || purpose || result || state !== 'all' || followUp || flagged || s);
@@ -187,7 +189,8 @@ export function VisitsPage() {
           rowClass={(r) => (r.id === openId ? 'bg-accent-soft' : r.flags.length ? 'bg-[color-mix(in_srgb,var(--warn)_6%,transparent)]' : undefined)}
           toolbar={<SearchInput value={search} onChange={setSearch} placeholder="Search business, mobile or employee" />}
           empty={<Empty icon={ClipboardList} title={filtered ? 'No visits match these filters' : 'No visits in these dates'} body={filtered ? 'Clear the filters or widen the dates.' : 'Visits appear here as soon as employees check in at a shop.'} action={filtered && <Button onClick={reset}>Clear filters</Button>} />}
-          footer={<span>{data.length} visits{q.data?.meta?.nextCursor ? ' (first 100 shown; export to get all)' : ''}</span>}
+          unit="visits"
+          paging={{ page: pg.page, pageSize: pg.size, total: q.data?.meta?.total ?? 0, onPage: pg.setPage, onPageSize: pg.setSize }}
         />
       ) : (
         <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
@@ -218,6 +221,9 @@ export function VisitsPage() {
                 </li>
               ))}
             </ul>
+          </div>
+          <div className="panel px-4 py-2.5 xl:col-span-2">
+            <Pagination page={pg.page} pageSize={pg.size} total={q.data?.meta?.total ?? 0} onPage={pg.setPage} onPageSize={pg.setSize} unit="visits" />
           </div>
         </div>
       )}

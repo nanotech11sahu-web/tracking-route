@@ -16,6 +16,7 @@ import type { Employee, User } from '@/lib/types';
 import { isAdmin, useAuth } from '@/stores/auth';
 import { useLive } from '@/stores/live';
 import { DataTable, SearchInput } from '@/components/DataTable';
+import { Pagination, usePaging } from '@/components/Pagination';
 import { Badge, Button, Confirm, cx, Drawer, Empty, Field, Input, Page, PageHeader, Select, StatusPill } from '@/components/ui';
 
 const PHONE = /^[6-9]\d{9}$/;
@@ -56,9 +57,10 @@ export function EmployeesPage() {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const q = useDebounced(search);
 
+  const pg = usePaging([q, status, team, device]);
   const list = useQuery({
-    queryKey: ['employees', q, status, team, device],
-    queryFn: () => api.page<Employee>('/admin/employees' + qs({ search: q, status, team, deviceBound: device, limit: 100 })),
+    queryKey: ['employees', q, status, team, device, pg.page, pg.size],
+    queryFn: () => api.page<Employee>('/admin/employees' + qs({ search: q, status, team, deviceBound: device, limit: pg.size, page: pg.page })),
     placeholderData: keepPreviousData,
   });
   const teams = [...new Set(Object.values(live).map((e) => e.team).filter(Boolean))] as string[];
@@ -159,7 +161,8 @@ export function EmployeesPage() {
             </AnimatePresence>
           </>
         }
-        footer={<span>{list.data?.meta?.total ?? 0} employees</span>}
+        unit="employees"
+        paging={{ page: pg.page, pageSize: pg.size, total: list.data?.meta?.total ?? 0, onPage: pg.setPage, onPageSize: pg.setSize }}
       />
       <EmployeeDrawer value={editing} onClose={() => setEditing(null)} />
       <ImportWizard open={importing} onClose={() => setImporting(false)} />
@@ -257,6 +260,8 @@ interface ImportReport { dryRun: boolean; total: number; valid: number; created:
 const TARGETS = ['employeeCode', 'name', 'phone', 'password', 'email', 'team', 'managerEmail', 'shiftStart', 'shiftEnd'] as const;
 
 function ImportWizard({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const [rowsPage, setRowsPage] = useState(1);
+  const [rowsSize, setRowsSize] = useState(25);
   const qc = useQueryClient();
   const [step, setStep] = useState(0);
   const [header, setHeader] = useState<string[]>([]);
@@ -345,7 +350,7 @@ function ImportWizard({ open, onClose }: { open: boolean; onClose: () => void })
                 <table className="w-full text-sm">
                   <thead className="sticky top-0 bg-surface text-left text-xs text-ink-3"><tr><th className="px-3 py-2 font-medium">Row</th><th className="px-3 py-2 font-medium">Code</th><th className="px-3 py-2 font-medium">Result</th></tr></thead>
                   <tbody>
-                    {report.rows.map((r) => (
+                    {report.rows.slice((rowsPage - 1) * rowsSize, rowsPage * rowsSize).map((r) => (
                       <tr key={r.row} className="border-t border-line">
                         <td className="px-3 py-2 text-ink-3">{r.row}</td>
                         <td className="px-3 py-2 font-medium">{r.employeeCode || '—'}</td>
@@ -355,6 +360,7 @@ function ImportWizard({ open, onClose }: { open: boolean; onClose: () => void })
                   </tbody>
                 </table>
               </div>
+              {report.rows.length > 25 && <div className="border-t border-line px-4 py-2.5"><Pagination page={rowsPage} pageSize={rowsSize} total={report.rows.length} onPage={setRowsPage} onPageSize={(n) => { setRowsSize(n); setRowsPage(1); }} unit="rows" /></div>}
             </div>
           )}
         </motion.div>

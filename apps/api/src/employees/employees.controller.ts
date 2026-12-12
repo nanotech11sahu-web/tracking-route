@@ -3,7 +3,7 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import { AdminOnly, Auth, Dashboard, Meta, ReqMeta } from '../auth/decorators';
 import type { AdminPrincipal } from '../auth/auth.types';
 import { AppError } from '../common/errors';
-import { pageLimit, parseId } from '../common/ids';
+import { pageLimit, pageNo, parseId } from '../common/ids';
 import { Envelope } from '../common/http';
 import { IdempotencyInterceptor } from '../infra/idempotency.service';
 import { CreateEmployeeDto, EmployeeListQuery, ResetPasswordDto, UpdateEmployeeDto } from './employees.dto';
@@ -16,7 +16,8 @@ export class EmployeesController {
   @Dashboard() @Get()
   async list(@Auth() who: AdminPrincipal, @Query() q: EmployeeListQuery) {
     const r = await this.employees.list(who, q, pageLimit(q.limit));
-    return new Envelope(r.items, { nextCursor: r.nextCursor, total: r.total });
+    const pg = pageNo(q.page);
+    return new Envelope(r.items, { nextCursor: r.nextCursor, total: r.total, ...(pg ? { page: pg } : {}) });
   }
 
   @AdminOnly() @Post() @UseInterceptors(IdempotencyInterceptor)

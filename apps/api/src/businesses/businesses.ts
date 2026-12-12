@@ -1,7 +1,7 @@
 import { Body, Controller, Get, HttpCode, Injectable, Logger, Module, OnApplicationBootstrap, Optional, Param, Patch, Post, Query, Res, UploadedFile, UseInterceptors } from '@nestjs/common';
 import { JobRunner } from '../jobs/job-runner';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { IsIn, IsOptional, IsString, MaxLength } from 'class-validator';
+import { IsIn, IsOptional, IsString, Matches, MaxLength } from 'class-validator';
 import type { Response } from 'express';
 import ExcelJS from 'exceljs';
 import JSZip from 'jszip';
@@ -9,7 +9,7 @@ import { z } from 'zod';
 import { BUSINESS_SOURCES, LIMITS, PATTERNS, stripHtml, type BusinessSource } from '@fieldtrack/shared';
 import { DbService, Param as P } from '../db/db.service';
 import { AppError, isDupError, notFound } from '../common/errors';
-import { decodeCursor, encodeCursor, pageLimit, parseId, sid } from '../common/ids';
+import { decodeCursor, encodeCursor, pageLimit, pageNo, parseId, sid } from '../common/ids';
 import { iso } from '../common/time';
 import { validCoord } from '../common/geo';
 import { paged } from '../common/http';
@@ -197,7 +197,7 @@ export class BusinessesService implements OnApplicationBootstrap {
   }
 
   /** Admin list with filters. */
-  async list(who: AdminPrincipal, q: { search?: string; source?: string; active?: string; city?: string; cursor?: string; limit?: string }) {
+  async list(who: AdminPrincipal, q: { search?: string; source?: string; active?: string; city?: string; cursor?: string; limit?: string; page?: string }) {
     const limit = pageLimit(q.limit, 50);
     const where = ['b.company_id = ?'];
     const params: P[] = [who.companyId];
@@ -209,16 +209,20 @@ export class BusinessesService implements OnApplicationBootstrap {
     if (q.source && (BUSINESS_SOURCES as readonly string[]).includes(q.source)) (where.push('b.source = ?'), params.push(q.source));
     if (q.active === 'true' || q.active === 'false') where.push(q.active === 'true' ? 'b.is_active = 1' : 'b.is_active = 0');
     if (q.city) (where.push('b.city = ?'), params.push(q.city.trim()));
-    const cur = decodeCursor(q.cursor);
+    const page = pageNo(q.page);
+    const cur = page ? null : decodeCursor(q.cursor);
+    let total: number | undefined;
+    if (page) total = Number((await this.db.one<{ n: number }>(`SELECT COUNT(*) AS n FROM businesses b WHERE ${where.join(' AND ')}`, params))?.n ?? 0);
     if (cur) (where.push('b.id < ?'), params.push(cur));
     const rows = await this.db.q<BusinessRow>(
       `SELECT b.*, e.name AS created_by_name,
          (SELECT COUNT(*) FROM visits v WHERE v.business_id = b.id) AS visit_count,
          (SELECT MAX(v.check_in_at) FROM visits v WHERE v.business_id = b.id) AS last_visit_at
        FROM businesses b LEFT JOIN employees e ON e.id = b.created_by_employee_id
-       WHERE ${where.join(' AND ')} ORDER BY b.id DESC LIMIT ?`,
-      [...params, limit + 1],
+       WHERE ${where.join(' AND ')} ORDER BY b.id DESC LIMIT ?${page ? ' OFFSET ?' : ''}`,
+      page ? [...params, limit, (page - 1) * limit] : [...params, limit + 1],
     );
+    if (page) return { items: rows.map((r) => this.view(r)), nextCursor: null, total, page };
     return { items: rows.slice(0, limit).map((r) => this.view(r)), nextCursor: rows.length > limit ? encodeCursor(rows[limit - 1].id) : null };
   }
 
@@ -502,6 +506,7 @@ class ListQuery {
   @IsOptional() @IsIn(['true', 'false']) active?: string;
   @IsOptional() @IsString() @MaxLength(80) city?: string;
   @IsOptional() @IsString() cursor?: string;
+  @IsOptional() @Matches(/^\d{1,6}$/) page?: string;
   @IsOptional() @IsString() limit?: string;
 }
 

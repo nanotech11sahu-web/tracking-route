@@ -41,5 +41,6 @@ export class EmployeeListQuery {
   @IsOptional() @IsIn(['name', 'employeeCode', 'createdAt', 'lastLoginAt']) sort?: string;
   @IsOptional() @IsIn(['asc', 'desc']) order?: string;
   @IsOptional() @IsString() cursor?: string;
+  @IsOptional() @Matches(/^\d{1,6}$/) page?: string;
   @IsOptional() @IsString() limit?: string;
 }

@@ -2,7 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { passwordProblems, PATTERNS, shiftProblems } from '@fieldtrack/shared';
 import { DbService, Param } from '../db/db.service';
 import { AppError, isDupError, notFound } from '../common/errors';
-import { decodeCursor, encodeCursor, sid } from '../common/ids';
+import { decodeCursor, encodeCursor, pageNo, sid } from '../common/ids';
 import { iso } from '../common/time';
 import { scopeClause } from '../common/scope';
 import { AuditService } from '../audit/audit.service';
@@ -98,7 +98,8 @@ export class EmployeesService {
     if (q.deviceBound) where.push(q.deviceBound === 'true' ? 'd.id IS NOT NULL' : 'd.id IS NULL');
     const sort = SORTS[q.sort ?? 'name'];
     const dir = q.order === 'desc' ? 'DESC' : 'ASC';
-    const offset = decodeCursor(q.cursor) ?? 0;
+    const pg = pageNo(q.page);
+    const offset = pg ? (pg - 1) * limit : decodeCursor(q.cursor) ?? 0;
     const rows = await this.db.q<EmployeeRow>(`${this.select} WHERE ${where.join(' AND ')} ORDER BY ${sort} ${dir}, e.id ${dir} LIMIT ? OFFSET ?`, [...params, limit + 1, offset]);
     const [{ total }] = await this.db.q<{ total: number }>(`SELECT COUNT(*) AS total FROM employees e LEFT JOIN devices d ON d.employee_id = e.id AND d.is_active = 1 WHERE ${where.join(' AND ')}`, params);
     return { items: rows.slice(0, limit).map((r) => this.view(r)), nextCursor: rows.length > limit ? encodeCursor(offset + limit) : null, total: Number(total) };

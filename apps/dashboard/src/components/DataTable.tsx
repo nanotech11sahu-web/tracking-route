@@ -3,8 +3,9 @@ import { useVirtualizer } from '@tanstack/react-virtual';
 import { ArrowDown, ArrowUp, ChevronsUpDown } from 'lucide-react';
 import { useRef, useState, type ReactNode } from 'react';
 import { cx, Skeleton } from './ui';
+import { Pagination } from './Pagination';
 
-export function DataTable<T>({ data, columns, loading, empty, onRowClick, rowClass, toolbar, footer, maxHeight = 640, getRowId }: {
+export function DataTable<T>({ data, columns, loading, empty, onRowClick, rowClass, toolbar, footer, maxHeight = 640, getRowId, paging, paginate = true, unit }: {
   data: T[];
   columns: Array<ColumnDef<T, unknown>>;
   loading?: boolean;
@@ -15,12 +16,22 @@ export function DataTable<T>({ data, columns, loading, empty, onRowClick, rowCla
   footer?: ReactNode;
   maxHeight?: number;
   getRowId?: (row: T) => string;
+  /** Server paging: `data` is the current page and `total` counts every matching row. Omit for in-browser paging. */
+  paging?: { page: number; pageSize: number; total: number; onPage: (p: number) => void; onPageSize: (n: number) => void };
+  paginate?: boolean;
+  unit?: string;
 }) {
   const [sorting, setSorting] = useState<SortingState>([]);
   const table = useReactTable({ data, columns, state: { sorting }, onSortingChange: setSorting, getCoreRowModel: getCoreRowModel(), getSortedRowModel: getSortedRowModel(), getRowId });
-  const rows = table.getRowModel().rows;
+  const all = table.getRowModel().rows;
+  const [cPage, setCPage] = useState(1);
+  const [cSize, setCSize] = useState(25);
+  const pages = Math.max(1, Math.ceil(all.length / cSize));
+  const curPage = Math.min(cPage, pages);
+  const rows = !paginate || paging ? all : all.slice((curPage - 1) * cSize, curPage * cSize);
+  const showBar = paginate && (paging ? paging.total > 0 : all.length > 25);
   const parent = useRef<HTMLDivElement>(null);
-  const virtual = rows.length > 100;
+  const virtual = !paginate && rows.length > 100;
   const v = useVirtualizer({ count: rows.length, getScrollElement: () => parent.current, estimateSize: () => 52, overscan: 10, enabled: virtual });
   const items = virtual ? v.getVirtualItems() : rows.map((_, i) => ({ index: i, start: 0, size: 0, key: i }));
   const padTop = virtual && items.length ? items[0].start : 0;
@@ -89,7 +100,14 @@ export function DataTable<T>({ data, columns, loading, empty, onRowClick, rowCla
           </tbody>
         </table>
       </div>
-      {footer && <div className="flex items-center justify-between border-t border-line px-4 py-2.5 text-sm text-ink-2">{footer}</div>}
+      {(footer || showBar) && (
+        <div className="flex flex-col gap-2 border-t border-line px-4 py-2.5 text-sm text-ink-2">
+          {footer && <div className="flex items-center justify-between">{footer}</div>}
+          {showBar && (paging
+            ? <Pagination {...paging} unit={unit} />
+            : <Pagination page={curPage} pageSize={cSize} total={all.length} onPage={setCPage} onPageSize={(n) => (setCSize(n), setCPage(1))} unit={unit} />)}
+        </div>
+      )}
     </div>
   );
 }

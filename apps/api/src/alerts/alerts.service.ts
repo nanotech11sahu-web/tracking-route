@@ -2,7 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import type { AlertSeverity, AlertStatus, AlertType } from '@fieldtrack/shared';
 import { DbService } from '../db/db.service';
 import { AppError, notFound } from '../common/errors';
-import { decodeCursor, encodeCursor, parseJson, sid } from '../common/ids';
+import { decodeCursor, encodeCursor, pageNo, parseJson, sid } from '../common/ids';
 import { iso } from '../common/time';
 import { WsHub } from '../live/ws.hub';
 import type { AdminPrincipal } from '../auth/auth.types';
@@ -102,7 +102,7 @@ export class AlertsService {
     return rows.map((r) => r.dedupe_key);
   }
 
-  async list(who: AdminPrincipal, f: { status?: AlertStatus; type?: string; severity?: string; employeeId?: number; cursor?: string; limit: number }) {
+  async list(who: AdminPrincipal, f: { status?: AlertStatus; type?: string; severity?: string; employeeId?: number; cursor?: string; page?: string; limit: number }) {
     const scope = scopeClause(who, 'e');
     const where = ['a.company_id = ?', scope.sql];
     const params: Array<string | number> = [who.companyId, ...scope.params];
@@ -110,6 +110,15 @@ export class AlertsService {
     if (f.type) (where.push('a.type = ?'), params.push(f.type));
     if (f.severity) (where.push('a.severity = ?'), params.push(f.severity));
     if (f.employeeId) (where.push('a.employee_id = ?'), params.push(f.employeeId));
+    const page = pageNo(f.page);
+    if (page) {
+      const total = Number((await this.db.one<{ n: number }>(`SELECT COUNT(*) AS n FROM alerts a JOIN employees e ON e.id = a.employee_id WHERE ${where.join(' AND ')}`, params))?.n ?? 0);
+      const rows = await this.db.q<AlertRow>(
+        `SELECT a.*, e.name AS employee_name, e.employee_code FROM alerts a JOIN employees e ON e.id = a.employee_id WHERE ${where.join(' AND ')} ORDER BY a.id DESC LIMIT ? OFFSET ?`,
+        [...params, f.limit, (page - 1) * f.limit],
+      );
+      return { items: rows.map((r) => this.view(r)), nextCursor: null, total, page };
+    }
     const cur = decodeCursor(f.cursor);
     if (cur) (where.push('a.id < ?'), params.push(cur));
     const rows = await this.db.q<AlertRow>(

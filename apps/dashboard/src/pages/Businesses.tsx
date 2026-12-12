@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ColumnDef } from '@tanstack/react-table';
 import { CheckCircle2, Download, FileSpreadsheet, Plus, Store, Upload } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -10,6 +10,7 @@ import type { Business } from '@/lib/types';
 import { SOURCE_LABEL } from '@/lib/visits';
 import { isAdmin, useAuth } from '@/stores/auth';
 import { DataTable, SearchInput } from '@/components/DataTable';
+import { Pagination, usePaging } from '@/components/Pagination';
 import { Badge, Button, Drawer, Empty, Field, Input, Page, PageHeader, Segmented, Select, Switch } from '@/components/ui';
 
 type Draft = { id?: string; name: string; contactName: string; sameAsName: boolean; mobile: string; address: string; city: string; pincode: string; category: string; isActive: boolean };
@@ -35,9 +36,11 @@ export function BusinessesPage({ startUpload = false }: { startUpload?: boolean 
   const s = useDebounced(search, 250);
 
   const summary = useQuery({ queryKey: ['businesses-summary'], queryFn: () => api.get<Summary>('/admin/businesses/summary') });
+  const pg = usePaging([s, source, active, city]);
   const q = useQuery({
-    queryKey: ['businesses', s, source, active, city],
-    queryFn: () => api.page<Business>('/admin/businesses' + qs({ search: s, source: source === 'all' ? undefined : source, active, city, limit: 100 })),
+    queryKey: ['businesses', s, source, active, city, pg.page, pg.size],
+    queryFn: () => api.page<Business>('/admin/businesses' + qs({ search: s, source: source === 'all' ? undefined : source, active, city, limit: pg.size, page: pg.page })),
+    placeholderData: keepPreviousData,
   });
   const data = q.data?.data ?? [];
   const sum = summary.data;
@@ -162,7 +165,9 @@ export function BusinessesPage({ startUpload = false }: { startUpload?: boolean 
             action={!filtered && isAdmin(me) && <Button onClick={() => setImporting(true)}><Upload className="size-4" />Upload Excel</Button>}
           />
         }
-        footer={<span>{data.length} shown{q.data?.meta?.nextCursor ? ' (first 100; search to narrow down)' : ''}{sum ? ` · ${sum.active} active of ${sum.total}` : ''}</span>}
+        unit="businesses"
+        paging={{ page: pg.page, pageSize: pg.size, total: q.data?.meta?.total ?? 0, onPage: pg.setPage, onPageSize: pg.setSize }}
+        footer={sum ? <span>{sum.active} active of {sum.total} businesses</span> : undefined}
       />
 
       <Drawer
@@ -213,6 +218,8 @@ export function BusinessesPage({ startUpload = false }: { startUpload?: boolean 
 }
 
 function ImportDrawer({ open, onOpenChange, onDone }: { open: boolean; onOpenChange: (o: boolean) => void; onDone: () => void }) {
+  const [rowsPage, setRowsPage] = useState(1);
+  const [rowsSize, setRowsSize] = useState(25);
   const input = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
   const [error, setError] = useState('');
@@ -338,12 +345,13 @@ function ImportDrawer({ open, onOpenChange, onDone }: { open: boolean; onOpenCha
                 <table className="w-full text-sm">
                   <thead className="sticky top-0 bg-surface text-left text-xs text-ink-3"><tr><th className="px-4 py-2 font-medium">Row</th><th className="px-4 py-2 font-medium">Business</th><th className="px-4 py-2 font-medium">Reason</th></tr></thead>
                   <tbody>
-                    {j.skipped.map((r, i) => (
+                    {j.skipped.slice((rowsPage - 1) * rowsSize, rowsPage * rowsSize).map((r, i) => (
                       <tr key={i} className="border-t border-line"><td className="px-4 py-2 tabular-nums">{r.row || '—'}</td><td className="px-4 py-2">{r.name || '—'}</td><td className="px-4 py-2 text-ink-2">{r.reason}</td></tr>
                     ))}
                   </tbody>
                 </table>
               </div>
+              {j.skipped.length > 25 && <div className="border-t border-line px-4 py-2.5"><Pagination page={rowsPage} pageSize={rowsSize} total={j.skipped.length} onPage={setRowsPage} onPageSize={(n) => { setRowsSize(n); setRowsPage(1); }} unit="rows" /></div>}
             </div>
           )}
         </section>

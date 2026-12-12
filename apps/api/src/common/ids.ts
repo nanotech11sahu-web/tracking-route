@@ -26,6 +26,13 @@ export function pageLimit(v: unknown, def = 50): number {
   return Math.min(n, 100);
 }
 
+/** 1-based page number from ?page=, or null when the caller pages by cursor instead. */
+export function pageNo(v: unknown): number | null {
+  if (v === undefined || v === null || v === '') return null;
+  const n = Number(v);
+  return Number.isInteger(n) && n >= 1 && n <= 100000 ? n : null;
+}
+
 export function parseJson<T>(v: unknown, fallback: T): T {
   if (v === null || v === undefined) return fallback;
   if (typeof v === 'object') return v as T;

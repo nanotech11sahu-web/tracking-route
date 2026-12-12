@@ -31,6 +31,7 @@ class VisitQuery {
   @IsOptional() @IsIn(['true', 'false']) includeOld?: string;
   @IsOptional() @IsIn(['true', 'false']) flagged?: string;
   @IsOptional() @IsString() cursor?: string;
+  @IsOptional() @Matches(/^\d{1,6}$/) page?: string;
   @IsOptional() @IsString() limit?: string;
 }
 
@@ -76,7 +77,7 @@ export class VisitsController {
     return {
       from: r.from, to: r.to, employeeId: q.employeeId ? Number(q.employeeId) : undefined, clientId: q.clientId ? Number(q.clientId) : undefined, businessId: q.businessId ? Number(q.businessId) : undefined,
       outcome: q.outcome, purpose: q.purpose, result: q.result, team: q.team || undefined, state: q.state, followUp: q.followUp, search: q.search?.slice(0, 80) || undefined,
-      flagged: q.flagged === 'true', includeOld: q.includeOld === 'true' || !!q.outcome || !!q.clientId, cursor: q.cursor, limit: pageLimit(q.limit),
+      flagged: q.flagged === 'true', includeOld: q.includeOld === 'true' || !!q.outcome || !!q.clientId, cursor: q.cursor, page: q.page, limit: pageLimit(q.limit),
     };
   }
 

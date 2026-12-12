@@ -1,4 +1,5 @@
-import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Pagination, usePaging } from '@/components/Pagination';
 import { useNavigate } from '@tanstack/react-router';
 import { AnimatePresence, motion } from 'framer-motion';
 import { BellOff, Check, CheckCheck, MapPin } from 'lucide-react';
@@ -22,13 +23,13 @@ export function AlertsPage() {
   const [picked, setPicked] = useState<Alert | null>(null);
   const v = useLive((s) => s.alertsVersion);
   const now = useNow(30000);
-  const q = useInfiniteQuery({
-    queryKey: ['alerts', status, type, severity, v],
-    queryFn: ({ pageParam }) => api.page<Alert>('/admin/alerts' + qs({ status, type, severity, limit: 50, cursor: pageParam })),
-    initialPageParam: '' as string,
-    getNextPageParam: (last) => last.meta?.nextCursor ?? undefined,
+  const pg = usePaging([status, type, severity]);
+  const q = useQuery({
+    queryKey: ['alerts', status, type, severity, v, pg.page, pg.size],
+    queryFn: () => api.page<Alert>('/admin/alerts' + qs({ status, type, severity, limit: pg.size, page: pg.page })),
+    placeholderData: keepPreviousData,
   });
-  const all = q.data?.pages.flatMap((p) => p.data) ?? [];
+  const all = q.data?.data ?? [];
 
   return (
     <Page wide>
@@ -72,9 +73,9 @@ export function AlertsPage() {
                   </section>
                 );
               })}
-              {q.hasNextPage && <div className="p-3 text-center"><Button size="sm" busy={q.isFetchingNextPage} onClick={() => void q.fetchNextPage()}>Load older alerts</Button></div>}
             </div>
           )}
+          {(q.data?.meta?.total ?? 0) > 0 && <div className="border-t border-line px-4 py-2.5"><Pagination page={pg.page} pageSize={pg.size} total={q.data?.meta?.total ?? 0} onPage={pg.setPage} onPageSize={pg.setSize} unit="alerts" /></div>}
         </div>
         <AlertPane alert={picked} onDone={() => setPicked(null)} />
       </div>

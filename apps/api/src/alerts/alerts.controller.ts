@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Param, Patch, Query } from '@nestjs/common';
-import { IsIn, IsOptional, IsString, MaxLength } from 'class-validator';
+import { IsIn, IsOptional, IsString, Matches, MaxLength } from 'class-validator';
 import { ALERT_SEVERITIES, ALERT_STATUSES, ALERT_TYPES, AlertStatus, stripHtml } from '@fieldtrack/shared';
 import { Auth, Dashboard } from '../auth/decorators';
 import type { AdminPrincipal } from '../auth/auth.types';
@@ -13,6 +13,7 @@ class AlertQuery {
   @IsOptional() @IsIn(ALERT_SEVERITIES) severity?: string;
   @IsOptional() @IsString() employeeId?: string;
   @IsOptional() @IsString() cursor?: string;
+  @IsOptional() @Matches(/^\d{1,6}$/) page?: string;
   @IsOptional() @IsString() limit?: string;
 }
 

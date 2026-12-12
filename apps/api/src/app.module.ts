@@ -27,6 +27,7 @@ import { HealthModule } from './health/health.module';
 import { DiagnosticsModule } from './diagnostics/diagnostics.module';
 import { MapsModule } from './maps/maps.service';
 import { ReportsModule } from './reports/reports.controller';
+import { AnalyticsModule } from './analytics/analytics';
 import { AlertNotifierModule } from './notifications/alert-notifier';
 import { ClientsModule } from './clients/clients';
 import { BusinessesModule } from './businesses/businesses';
@@ -69,6 +70,7 @@ export function buildAppModule(env: Env = loadEnv()) {
       BusinessesModule,
       GeofencesModule,
       ReportsModule,
+      AnalyticsModule,
       AlertNotifierModule,
       JobsModule,
       AlertsModule,

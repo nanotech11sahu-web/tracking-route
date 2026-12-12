@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 import { api, qs } from '@/lib/api';
 import { duration, istToday, km, time } from '@/lib/format';
 import { Button, cx, Empty, ErrorState, IconButton, Page, PageHeader, Select, Skeleton, Tip } from '@/components/ui';
+import { Pagination, usePaging } from '@/components/Pagination';
 import { useLive } from '@/stores/live';
 
 interface Cell { date: string; status: string; firstIn: string | null; lastOut: string | null; onDutyS: number; distanceM: number }
@@ -34,6 +35,9 @@ export function AttendancePage() {
   const teams = [...new Set(Object.values(live).map((e) => e.team).filter(Boolean))] as string[];
   const navigate = useNavigate();
   const q = useQuery({ queryKey: ['attendance', month, team], queryFn: () => api.get<{ days: string[]; rows: Row[] }>('/admin/attendance' + qs({ month, team })) });
+  const pg = usePaging([month, team]);
+  const allRows = q.data?.rows ?? [];
+  const shownRows = allRows.slice((pg.page - 1) * pg.size, pg.page * pg.size);
   const label = new Date(month + '-15T00:00:00Z').toLocaleString('en-IN', { month: 'long', year: 'numeric' });
 
   const exportIt = async () => {
@@ -79,7 +83,7 @@ export function AttendancePage() {
                 </tr>
               </thead>
               <tbody>
-                {q.data.rows.map((r) => (
+                {shownRows.map((r) => (
                   <tr key={r.employeeId} className="group border-b border-line last:border-0">
                     <th scope="row" className="sticky left-0 z-10 bg-raised px-4 py-1.5 text-left font-normal group-hover:bg-surface">
                       <button onClick={() => void navigate({ to: '/employees/$id', params: { id: r.employeeId } })} className="cursor-pointer text-left hover:underline">
@@ -108,6 +112,7 @@ export function AttendancePage() {
           )}
         </div>
       )}
+      {allRows.length > 25 && <div className="panel mt-3 px-4 py-2.5"><Pagination page={pg.page} pageSize={pg.size} total={allRows.length} onPage={pg.setPage} onPageSize={pg.setSize} unit="employees" /></div>}
       <p className="mt-2 text-xs text-ink-3">Late means punching in more than 15 minutes after shift start. Half day means under 4 hours on duty. Auto punch-out means the shift-end job closed the session.</p>
     </Page>
   );

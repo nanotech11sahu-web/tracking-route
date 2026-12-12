@@ -1,10 +1,11 @@
-import { useInfiniteQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { Pagination, usePaging } from '@/components/Pagination';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ChevronRight, ScrollText } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { api, qs } from '@/lib/api';
 import { dateTime, istToday, shiftDay } from '@/lib/format';
-import { Badge, Button, Empty, ErrorState, Input, Page, PageHeader, Select, Skeleton, cx } from '@/components/ui';
+import { Badge, Empty, ErrorState, Input, Page, PageHeader, Select, Skeleton, cx } from '@/components/ui';
 
 interface Log { id: string; actorType: string; actorId: string | null; action: string; entity: string | null; entityId: string | null; before: unknown; after: unknown; ip: string | null; userAgent: string | null; at: string }
 
@@ -26,13 +27,13 @@ export function AuditPage() {
   const [entity, setEntity] = useState('');
   const [action, setAction] = useState('');
   const [open, setOpen] = useState<string | null>(null);
-  const q = useInfiniteQuery({
-    queryKey: ['audit', from, to, entity, action],
-    initialPageParam: '',
-    queryFn: ({ pageParam }) => api.page<Log>('/admin/audit-logs' + qs({ from, to, entity, action: action.trim(), cursor: pageParam, limit: 50 })),
-    getNextPageParam: (p) => p.meta?.nextCursor ?? undefined,
+  const pg = usePaging([from, to, entity, action]);
+  const q = useQuery({
+    queryKey: ['audit', from, to, entity, action, pg.page, pg.size],
+    queryFn: () => api.page<Log>('/admin/audit-logs' + qs({ from, to, entity, action: action.trim(), page: pg.page, limit: pg.size })),
+    placeholderData: keepPreviousData,
   });
-  const rows = useMemo(() => q.data?.pages.flatMap((p) => p.data) ?? [], [q.data]);
+  const rows = useMemo(() => q.data?.data ?? [], [q.data]);
 
   return (
     <Page>
@@ -81,7 +82,7 @@ export function AuditPage() {
           </ol>
         )}
       </div>
-      {q.hasNextPage && <div className="mt-4 flex justify-center"><Button onClick={() => void q.fetchNextPage()} busy={q.isFetchingNextPage}>Load older entries</Button></div>}
+      {(q.data?.meta?.total ?? 0) > 0 && <div className="panel mt-3 px-4 py-2.5"><Pagination page={pg.page} pageSize={pg.size} total={q.data?.meta?.total ?? 0} onPage={pg.setPage} onPageSize={pg.setSize} unit="entries" /></div>}
     </Page>
   );
 }
