@@ -132,6 +132,7 @@ function Footer() {
           <h2 className="font-semibold">Account</h2>
           <a href="/app/" className={link}>Login</a>
           <a href="#faq" className={link}>Questions</a>
+          <a href="/privacy" className={link}>Privacy policy</a>
         </nav>
         <address className="not-italic">
           <h2 className="font-semibold">{COMPANY.name}</h2>

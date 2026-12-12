@@ -20,7 +20,7 @@ class IntegrityChecker @Inject constructor(@ApplicationContext private val conte
     /** True only when an expected certificate is configured (release) and the running APK is signed by another key. */
     val signatureMismatch: Boolean by lazy {
         val expected = BuildConfig.SIGNING_CERT_SHA256.replace(":", "").lowercase()
-        if (expected.isBlank()) false else currentSigningCertSha256().none { it == expected }
+        if (BuildConfig.PLAY_BUILD || expected.isBlank()) false else currentSigningCertSha256().none { it == expected }
     }
 
     fun devOptionsEnabled(): Boolean =

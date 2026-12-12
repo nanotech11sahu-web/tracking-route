@@ -29,6 +29,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
@@ -111,6 +112,7 @@ fun SettingsScreen(onBack: () -> Unit, onChecklist: () -> Unit, onDebug: () -> U
     val loggedOut by vm.loggedOut.collectAsStateWithLifecycle()
     val busy by vm.busy.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val web = LocalUriHandler.current
     val snackbar = remember { SnackbarHostState() }
     var confirmLogout by remember { mutableStateOf(false) }
     LaunchedEffect(message) { message?.let { snackbar.showSnackbar(context.getString(it)); vm.consumeMessage() } }
@@ -142,6 +144,7 @@ fun SettingsScreen(onBack: () -> Unit, onChecklist: () -> Unit, onDebug: () -> U
             }
             SecondaryButton(stringResource(R.string.settings_checklist), onClick = onChecklist)
             SecondaryButton(stringResource(R.string.settings_check_update), onClick = { vm.checkUpdate() }, enabled = !busy)
+            SecondaryButton(stringResource(R.string.privacy_policy), onClick = { web.openUri(BuildConfig.PRIVACY_URL) })
             SecondaryButton(stringResource(R.string.settings_send_logs), onClick = {
                 val file = FileLogTree.export(context)
                 val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)

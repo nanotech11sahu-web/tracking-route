@@ -36,6 +36,15 @@ const DATA = {
   ],
 };
 
+export function privacyPage(html: string): string {
+  const head = [
+    `<title>Privacy Policy | ${NAME}</title>`,
+    `<meta name="description" content="Privacy policy of the ${NAME} app: what is collected, including location, why, who sees it and how long it is kept.">`,
+    `<link rel="canonical" href="${SITE}privacy">`,
+  ].join('');
+  return html.replace(/<title>[^<]*<\/title>/, () => head);
+}
+
 export function landingPage(html: string): string {
   const head = [
     `<title>${TITLE}</title>`,

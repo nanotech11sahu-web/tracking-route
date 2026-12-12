@@ -1,7 +1,6 @@
 package com.fieldtrack.app.feature.onboarding
 
 import android.Manifest
-import android.annotation.SuppressLint
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -133,6 +132,8 @@ fun ConsentScreen(onAccepted: () -> Unit, vm: ConsentViewModel = hiltViewModel()
             ConsentBlock(Icons.Filled.Notifications, R.string.consent_when_title, R.string.consent_when_body)
             ConsentBlock(Icons.Filled.Lock, R.string.consent_who_title, R.string.consent_who_body)
             ConsentBlock(Icons.Filled.Info, R.string.consent_retention_title, R.string.consent_retention_body)
+            val web = LocalUriHandler.current
+            TextButton(onClick = { web.openUri(BuildConfig.PRIVACY_URL) }) { Text(stringResource(R.string.privacy_policy)) }
             cfg?.let { Text(stringResource(R.string.consent_version, it.consentVersion), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
         Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -186,7 +187,6 @@ class SetupViewModel @Inject constructor(
 }
 
 /** Returns a handler that performs the system action for a setup item. */
-@SuppressLint("BatteryLife")
 @Composable
 fun rememberSetupAction(onResult: () -> Unit): (SetupItem) -> Unit {
     val context = LocalContext.current
@@ -213,8 +213,8 @@ fun rememberSetupAction(onResult: () -> Unit): (SetupItem) -> Unit {
                 else settings.launch(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName))
             SetupItem.CAMERA -> single.launch(Manifest.permission.CAMERA)
             SetupItem.BATTERY_OPTIMIZATION -> runCatching {
-                settings.launch(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:${context.packageName}")))
-            }.onFailure { settings.launch(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) }
+                settings.launch(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+            }.onFailure { appDetails() }
             SetupItem.OEM_AUTOSTART -> runCatching { settings.launch(OemSettings.autostartIntent(context)) }.onFailure { appDetails() }
             SetupItem.LOCATION_SERVICES -> settings.launch(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
         }

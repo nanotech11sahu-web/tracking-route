@@ -11,13 +11,25 @@ field staff side of FieldTrack. It talks to the NestJS API in `apps/api` using t
 
 `minSdk 26` (Android 8.0), `targetSdk 36`, `compileSdk 37.2`.
 
+## Two builds: `play` and `direct`
+
+| Flavor | Output | Updates | Use |
+| --- | --- | --- | --- |
+| `play` | `./gradlew bundlePlayRelease` → `app/build/outputs/bundle/playRelease/app-play-release.aab` | Google Play (no `REQUEST_INSTALL_PACKAGES`, no self-signature check, because Play re-signs) | Upload to Play Console |
+| `direct` | `./gradlew assembleDirectRelease` → `app/build/outputs/apk/direct/release/app-direct-release.apk` | the app downloads and installs new APKs itself | APK you send to phones |
+
+The privacy policy link in the app is `ftPrivacyUrl` (default `https://tracking.indiapmc.com/privacy`). Publishing a newer
+version in the admin dashboard makes Play installs show an "Update on Google Play" prompt, so publish it there only after
+Play has released that version. A phone moving between the two builds is signed with a different key, so the admin has
+to reset its device binding.
+
 ## Build types
 
 | Build type | Application id | Server | Cleartext HTTP | Cert pinning | Use |
 | --- | --- | --- | --- | --- | --- |
-| `debug` | `com.fieldtrack.app.debug` | `ftDebugBaseUrl` (default: local API) | allowed | off | development, local API |
-| `staging` | `com.fieldtrack.app.staging` | `ftStagingBaseUrl` (GoDaddy preview link) | allowed | off | field tests |
-| `release` | `com.fieldtrack.app` | `ftReleaseBaseUrl` (final domain) | **blocked** | `ftCertPins` | employees |
+| `debug` | `com.pmcyellowpages.smarttrack.debug` | `ftDebugBaseUrl` (default: local API) | allowed | off | development, local API |
+| `staging` | `com.pmcyellowpages.smarttrack.staging` | `ftStagingBaseUrl` (GoDaddy preview link) | allowed | off | field tests |
+| `release` | `com.pmcyellowpages.smarttrack` | `ftReleaseBaseUrl` (final domain) | **blocked** | `ftCertPins` | employees |
 
 The three can be installed side by side. The base URL only ever comes from `BuildConfig.BASE_URL`.
 Debug builds also have **Settings → Developer: server connection**, where you can override the URL at runtime
@@ -40,7 +52,7 @@ Pass with `-P` on the command line or put them in `~/.gradle/gradle.properties` 
 Point at a backend, for example a phone on the same Wi-Fi as your laptop running `npm run dev`:
 
 ```bash
-./gradlew assembleDebug -PftDebugBaseUrl=http://192.168.1.20:3000/api/v1/
+./gradlew assembleDirectDebug -PftDebugBaseUrl=http://192.168.1.20:3000/api/v1/
 ```
 
 On the Android emulator use `http://10.0.2.2:3000/api/v1/`.
@@ -48,7 +60,7 @@ On the Android emulator use `http://10.0.2.2:3000/api/v1/`.
 When the production domain is final:
 
 ```bash
-./gradlew assembleRelease \
+./gradlew assembleDirectRelease \
   -PftReleaseBaseUrl=https://track.example.com/api/v1/ \
   -PftCompanyName="Example Pvt Ltd" \
   -PftCertPins=sha256/PRIMARY=,sha256/BACKUP= \
@@ -81,13 +93,13 @@ keytool -genkeypair -v -keystore fieldtrack-release.jks -alias fieldtrack -keyal
 APKs are signed with v2 + v3 schemes. Print the certificate SHA-256 for `ftSigningCertSha256` with
 `keytool -list -v -keystore fieldtrack-release.jks -alias fieldtrack`.
 
-Register the package name `com.fieldtrack.app` under Android developer verification in Play Console before the 2027
+Register the package name `com.pmcyellowpages.smarttrack` under Android developer verification in Play Console before the 2027
 enforcement so sideloaded installs keep working.
 
 ## Publishing an update
 
-1. Bump `ftVersionCode`, build and sign the release APK.
-2. Upload it to the company website (HTTPS) and compute `shasum -a 256 app-release.apk`.
+1. Bump `ftVersionCode`, build and sign the `direct` release APK.
+2. Upload it to the company website (HTTPS) and compute `shasum -a 256 app-direct-release.apk`.
 3. Add it in the admin dashboard (App versions): version code, name, download URL, SHA-256, min supported code, force flag.
 4. Phones check on launch and daily (and on the `UPDATE_AVAILABLE` push), download with DownloadManager, verify the
    SHA-256 and open the package installer. `forceUpdate` / `minSupportedCode` show a blocking screen.
@@ -133,7 +145,7 @@ these are the manual paths if a deep link does not work. See also https://dontki
 ## Tests
 
 ```bash
-./gradlew testDebugUnitTest
+./gradlew testDirectDebugUnitTest testPlayDebugUnitTest
 ```
 
 Covers the point filter, km estimator, adaptive rate, blink liveness, validators, config/envelope parsing and

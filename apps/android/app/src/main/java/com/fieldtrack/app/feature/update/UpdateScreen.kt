@@ -38,6 +38,7 @@ import javax.inject.Inject
 @HiltViewModel
 class UpdateViewModel @Inject constructor(
     private val updater: AppUpdater,
+    private val installer: UpdateInstaller,
     private val prefs: AppPrefs,
 ) : ViewModel() {
     val update = MutableStateFlow<AppVersionDto?>(null)
@@ -60,17 +61,18 @@ class UpdateViewModel @Inject constructor(
                 if (update.value == null) message.value = R.string.update_no_info
             }
         }
-        if (!updater.canInstall()) {
+        val permission = installer.permissionIntent()
+        if (permission != null) {
             message.value = R.string.update_allow_install
-            launchIntent(updater.installPermissionIntent())
+            launchIntent(permission)
             return
         }
         message.value = null
         viewModelScope.launch {
-            updater.download(u).collect { p ->
+            installer.download(u).collect { p ->
                 progress.value = p
                 when (p) {
-                    is UpdateProgress.Ready -> launchIntent(updater.installIntent(p.apk))
+                    is UpdateProgress.Open -> launchIntent(p.intent)
                     UpdateProgress.ChecksumFailed -> message.value = R.string.update_checksum_failed
                     UpdateProgress.Failed -> message.value = R.string.update_failed
                     else -> Unit

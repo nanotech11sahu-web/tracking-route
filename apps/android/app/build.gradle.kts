@@ -24,13 +24,14 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.fieldtrack.app"
+        applicationId = "com.pmcyellowpages.smarttrack"
         minSdk = 26
         targetSdk = 36
         versionCode = prop("ftVersionCode", "1").toInt()
         versionName = prop("ftVersionName", "1.0.0")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
+        buildConfigField("String", "PRIVACY_URL", quoted(prop("ftPrivacyUrl", "https://tracking.indiapmc.com/privacy")))
         buildConfigField("String", "COMPANY_NAME", quoted(prop("ftCompanyName", "your company")))
         buildConfigField("String", "FCM_APP_ID", quoted(prop("ftFcmAppId")))
         buildConfigField("String", "FCM_API_KEY", quoted(prop("ftFcmApiKey")))
@@ -38,6 +39,20 @@ android {
         buildConfigField("String", "FCM_SENDER_ID", quoted(prop("ftFcmSenderId")))
         buildConfigField("String", "CERT_PINS", quoted(""))
         buildConfigField("String", "SIGNING_CERT_SHA256", quoted(""))
+    }
+
+    // "play" goes to Google Play, which forbids an app updating itself. "direct" is the APK you send to phones yourself.
+    flavorDimensions += "store"
+    productFlavors {
+        create("play") {
+            dimension = "store"
+            buildConfigField("boolean", "PLAY_BUILD", "true")
+        }
+        create("direct") {
+            dimension = "store"
+            isDefault = true
+            buildConfigField("boolean", "PLAY_BUILD", "false")
+        }
     }
 
     signingConfigs {

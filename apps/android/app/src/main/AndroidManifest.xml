@@ -13,9 +13,6 @@
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
-    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
-    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
-    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <uses-feature android:name="android.hardware.camera.front" android:required="false" />
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
@@ -64,7 +61,7 @@
         tools:targetApi="34">
 
         <meta-data
-            android:name="com.google.android.gms.permission.IS_MONITORING_TOOL"
+            android:name="isMonitoringTool"
             android:value="enterprise_management" />
         <meta-data
             android:name="firebase_messaging_auto_init_enabled"

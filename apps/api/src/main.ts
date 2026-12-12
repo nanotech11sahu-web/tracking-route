@@ -12,7 +12,7 @@ import { buildAppModule } from './app.module';
 import { ENV, Env, loadDotEnv, loadEnv } from './config/env';
 import { globalValidationPipe } from './common/validation.pipe';
 import { WsHub } from './live/ws.hub';
-import { landingPage } from './seo';
+import { landingPage, privacyPage } from './seo';
 
 export async function createApp(env: Env = loadEnv()) {
   const app = await NestFactory.create<NestExpressApplication>(buildAppModule(env), { bufferLogs: true, bodyParser: false });
@@ -54,12 +54,15 @@ export async function createApp(env: Env = loadEnv()) {
     // The landing page shares the dashboard's HTML file; only its title and description differ.
     let landing = '';
     const landingHtml = () => (landing ||= landingPage(fs.readFileSync(spa, 'utf8')));
+    let privacy = '';
+    const privacyHtml = () => (privacy ||= privacyPage(fs.readFileSync(spa, 'utf8')));
     app.use((req: Request, res: Response, next: NextFunction) => {
       if (req.path === '/diag.html' && !env.TEST_KEY) return res.status(404).send('Not found');
       // Only the landing page belongs in search results; the dashboard and test pages do not.
       if (req.path === '/app' || (req.path.startsWith('/app/') && !req.path.startsWith('/app/assets/')) || /^\/(admin|employee|diag)\.html$/.test(req.path)) res.setHeader('X-Robots-Tag', 'noindex');
       // "/" shows the public landing page; its Login button leads to the dashboard at /app/.
       if ((req.method === 'GET' || req.method === 'HEAD') && (req.path === '/' || req.path === '/index.html') && fs.existsSync(spa)) return res.type('html').send(landingHtml());
+      if ((req.method === 'GET' || req.method === 'HEAD') && req.path === '/privacy' && fs.existsSync(spa)) return res.type('html').send(privacyHtml());
       next();
     });
     app.useStaticAssets(publicDir, { index: 'index.html', maxAge: env.NODE_ENV === 'production' ? '1h' : 0 });

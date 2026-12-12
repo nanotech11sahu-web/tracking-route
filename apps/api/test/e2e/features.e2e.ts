@@ -357,6 +357,13 @@ describe('public pages', () => {
     expect(r.headers['x-robots-tag']).toBeUndefined();
   });
 
+  it('serves the privacy policy page that Google Play links to', async () => {
+    const r = await ctx.http.get('/privacy');
+    expect(r.status).toBe(200);
+    expect(r.text).toContain('<title>Privacy Policy | PMC SMART TRACK</title>');
+    expect(r.headers['x-robots-tag']).toBeUndefined();
+  });
+
   it('keeps the browser test pages reachable', async () => {
     for (const p of ['/employee.html', '/admin.html']) expect((await ctx.http.get(p)).status).toBe(200);
   });
