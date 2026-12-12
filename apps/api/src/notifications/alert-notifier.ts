@@ -42,7 +42,7 @@ export class EmailChannel implements NotificationChannel {
       from: this.from,
       to: `${to.name} <${to.email}>`,
       subject: `[${a.severity}] ${a.employeeName}: ${a.type.replace(/_/g, ' ').toLowerCase()}`,
-      text: `${a.message}\n\nOpen the FieldTrack dashboard to review this alert.`,
+      text: `${a.message}\n\nOpen the PMC SMART TRACK dashboard to review this alert.`,
     });
   }
 }

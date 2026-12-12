@@ -4,7 +4,7 @@ import { createRoot } from 'react-dom/client';
 import './landing.css';
 import { Landing } from './Landing';
 
-createRoot(document.getElementById('landing')!).render(
+createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <MotionConfig reducedMotion="user">
       <Landing />

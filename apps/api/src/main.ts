@@ -12,6 +12,7 @@ import { buildAppModule } from './app.module';
 import { ENV, Env, loadDotEnv, loadEnv } from './config/env';
 import { globalValidationPipe } from './common/validation.pipe';
 import { WsHub } from './live/ws.hub';
+import { landingPage } from './seo';
 
 export async function createApp(env: Env = loadEnv()) {
   const app = await NestFactory.create<NestExpressApplication>(buildAppModule(env), { bufferLogs: true, bodyParser: false });
@@ -50,18 +51,22 @@ export async function createApp(env: Env = loadEnv()) {
   const publicDir = [join(__dirname, '..', 'public'), join(process.cwd(), 'apps', 'api', 'public'), join(process.cwd(), 'public')].find((p) => fs.existsSync(p));
   if (publicDir) {
     const spa = join(publicDir, 'app', 'index.html');
-    const landing = join(publicDir, 'app', 'landing.html');
+    // The landing page shares the dashboard's HTML file; only its title and description differ.
+    let landing = '';
+    const landingHtml = () => (landing ||= landingPage(fs.readFileSync(spa, 'utf8')));
     app.use((req: Request, res: Response, next: NextFunction) => {
       if (req.path === '/diag.html' && !env.TEST_KEY) return res.status(404).send('Not found');
+      // Only the landing page belongs in search results; the dashboard and test pages do not.
+      if (req.path === '/app' || (req.path.startsWith('/app/') && !req.path.startsWith('/app/assets/')) || /^\/(admin|employee|diag)\.html$/.test(req.path)) res.setHeader('X-Robots-Tag', 'noindex');
       // "/" shows the public landing page; its Login button leads to the dashboard at /app/.
-      if ((req.method === 'GET' || req.method === 'HEAD') && (req.path === '/' || req.path === '/index.html') && fs.existsSync(landing)) return res.sendFile(landing);
+      if ((req.method === 'GET' || req.method === 'HEAD') && (req.path === '/' || req.path === '/index.html') && fs.existsSync(spa)) return res.type('html').send(landingHtml());
       next();
     });
     app.useStaticAssets(publicDir, { index: 'index.html', maxAge: env.NODE_ENV === 'production' ? '1h' : 0 });
     app.use((req: Request, res: Response, next: NextFunction) => (req.method === 'GET' && (req.path === '/app' || req.path.startsWith('/app/')) && fs.existsSync(spa) ? res.sendFile(spa) : next()));
   }
   if (env.NODE_ENV !== 'production' || env.ENABLE_DOCS) {
-    const doc = SwaggerModule.createDocument(app, new DocumentBuilder().setTitle('FieldTrack API').setVersion('1.0').addBearerAuth().build());
+    const doc = SwaggerModule.createDocument(app, new DocumentBuilder().setTitle('PMC SMART TRACK API').setVersion('1.0').addBearerAuth().build());
     SwaggerModule.setup('docs', app, doc);
   }
   return app;
@@ -73,7 +78,7 @@ async function bootstrap() {
   const app = await createApp(env);
   app.get(WsHub).attach(app.getHttpServer());
   await app.listen(env.PORT, '0.0.0.0');
-  app.get(Logger).log(`FieldTrack API listening on ${env.PORT} (Node ${process.version}, ${env.NODE_ENV})`, 'Boot');
+  app.get(Logger).log(`PMC SMART TRACK API listening on ${env.PORT} (Node ${process.version}, ${env.NODE_ENV})`, 'Boot');
 }
 
 if (require.main === module) {

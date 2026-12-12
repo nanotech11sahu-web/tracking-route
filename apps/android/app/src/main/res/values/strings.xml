@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">FieldTrack</string>
+    <string name="app_name">PMC SMART TRACK</string>
 
     <!-- Common -->
     <string name="action_continue">Continue</string>
@@ -17,7 +17,7 @@
 
     <!-- Splash / update -->
     <string name="update_required_title">Update required</string>
-    <string name="update_required_body">This version of FieldTrack is no longer supported. Install the update to keep working.</string>
+    <string name="update_required_body">This version of PMC SMART TRACK is no longer supported. Install the update to keep working.</string>
     <string name="update_available_title">Update available</string>
     <string name="update_available_body">Version %1$s is ready to install.</string>
     <string name="update_download">Download and install</string>
@@ -25,7 +25,7 @@
     <string name="update_verifying">Checking the downloaded file…</string>
     <string name="update_failed">The update could not be downloaded. Check your internet and try again.</string>
     <string name="update_checksum_failed">The downloaded file is damaged. Try again.</string>
-    <string name="update_allow_install">Allow FieldTrack to install updates, then tap Download again.</string>
+    <string name="update_allow_install">Allow PMC SMART TRACK to install updates, then tap Download again.</string>
     <string name="update_no_info">Could not reach the server to get the update. Check your internet and try again.</string>
     <string name="update_later">Later</string>
 
@@ -43,7 +43,7 @@
 
     <!-- Consent -->
     <string name="consent_title">Before you start</string>
-    <string name="consent_intro">FieldTrack shares your work location with %1$s. Please read how it works.</string>
+    <string name="consent_intro">PMC SMART TRACK shares your work location with %1$s. Please read how it works.</string>
     <string name="consent_what_title">What is collected</string>
     <string name="consent_what_body">Your location, battery level, network type, device status (such as GPS on or off) and a selfie when you punch in.</string>
     <string name="consent_when_title">When</string>
@@ -75,10 +75,10 @@
     <string name="perm_camera_body">Used only for your punch-in selfie and visit photos. Photos are taken inside the app.</string>
     <string name="perm_camera_action">Allow camera</string>
     <string name="perm_battery_title">Remove battery restriction</string>
-    <string name="perm_battery_body">Your phone may stop tracking to save battery. Allow FieldTrack to run without battery restrictions.</string>
+    <string name="perm_battery_body">Your phone may stop tracking to save battery. Allow PMC SMART TRACK to run without battery restrictions.</string>
     <string name="perm_battery_action">Allow</string>
     <string name="perm_oem_title">Allow auto-start</string>
-    <string name="perm_oem_body">On %1$s phones, turn on Auto-start / Background activity for FieldTrack so tracking is not stopped.</string>
+    <string name="perm_oem_body">On %1$s phones, turn on Auto-start / Background activity for PMC SMART TRACK so tracking is not stopped.</string>
     <string name="perm_oem_action">Open phone settings</string>
     <string name="perm_oem_help">Step-by-step guide for your phone</string>
     <string name="perm_oem_done">I have done this</string>
@@ -221,7 +221,7 @@
     <string name="settings_version">App version %1$s (%2$d)</string>
     <string name="settings_logout">Sign out</string>
     <string name="settings_logout_blocked">Punch out before signing out.</string>
-    <string name="settings_logout_confirm">Sign out of FieldTrack on this phone?</string>
+    <string name="settings_logout_confirm">Sign out of PMC SMART TRACK on this phone?</string>
     <string name="settings_check_update">Check for updates</string>
     <string name="settings_up_to_date">You have the latest version.</string>
     <string name="settings_debug">Developer: server connection</string>
@@ -247,7 +247,7 @@
     <string name="notif_open_app">Open app</string>
     <string name="notif_check_in">Check in at client</string>
     <string name="notif_stopped_title">Tracking stopped – tap to resume</string>
-    <string name="notif_stopped_text">You are still on duty. Open FieldTrack to resume tracking.</string>
+    <string name="notif_stopped_text">You are still on duty. Open PMC SMART TRACK to resume tracking.</string>
     <string name="notif_gps_off_title">Turn on location</string>
     <string name="notif_gps_off_text">Location is off. Your route is not being recorded.</string>
     <string name="notif_permission_title">Location permission removed</string>
@@ -255,7 +255,7 @@
     <string name="notif_force_out_title">You were punched out</string>
     <string name="notif_force_out_text">Your admin ended today\'s session. Tracking has stopped.</string>
     <string name="notif_auto_out_text">Shift ended. You were punched out automatically.</string>
-    <string name="notif_update_title">FieldTrack update available</string>
+    <string name="notif_update_title">PMC SMART TRACK update available</string>
     <string name="notif_update_text">Open the app to install version %1$s.</string>
     <string name="notif_reauth_title">Sign in again</string>
     <string name="notif_reauth_text">Your data is saved on the phone. Sign in to sync it.</string>
@@ -282,7 +282,7 @@
     <string name="error_UNAUTHENTICATED">Please sign in again.</string>
     <string name="error_NETWORK">No internet connection. Try again when you are online.</string>
     <string name="error_GENERIC">Something went wrong. Please try again.</string>
-    <string name="error_tampered">This copy of FieldTrack has been modified and cannot run. Install the app from your company.</string>
+    <string name="error_tampered">This copy of PMC SMART TRACK has been modified and cannot run. Install the app from your company.</string>
     <string name="error_VISIT_OPEN">You are still checked in at another shop. Check out there first.</string>
     <string name="error_BUSINESS_INACTIVE">The office has deactivated this shop. Pick another one.</string>
     <string name="error_DUPLICATE_MOBILE">This mobile number is already saved for another shop. Search for it instead.</string>

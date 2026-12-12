@@ -301,7 +301,7 @@ describe('exports', () => {
     });
     expect(r.status).toBe(200);
     expect(r.headers['content-type']).toContain('text/csv');
-    expect(r.headers['content-disposition']).toContain(`fieldtrack-visits-${today}-to-${today}.csv`);
+    expect(r.headers['content-disposition']).toContain(`pmc-smart-track-visits-${today}-to-${today}.csv`);
     const text = (r.body as Buffer).toString('utf8').replace(/^﻿/, '');
     expect(text.split(/\r?\n/)[0]).toContain('Code');
     expect(text).toContain('E003');
@@ -350,7 +350,11 @@ describe('public pages', () => {
   it('serves the landing page at the root, with Login to the dashboard', async () => {
     const r = await ctx.http.get('/');
     expect(r.status).toBe(200);
-    expect(r.text).toContain('<div id="landing">');
+    expect(r.text).toContain('<title>PMC SMART TRACK | GPS Employee Tracking and Attendance App</title>');
+    expect(r.text).toContain('rel="canonical" href="https://tracking.indiapmc.com/"');
+    for (const p of ['/robots.txt', '/sitemap.xml']) expect((await ctx.http.get(p)).status).toBe(200);
+    expect((await ctx.http.get('/app/visits')).headers['x-robots-tag']).toBe('noindex');
+    expect(r.headers['x-robots-tag']).toBeUndefined();
   });
 
   it('keeps the browser test pages reachable', async () => {

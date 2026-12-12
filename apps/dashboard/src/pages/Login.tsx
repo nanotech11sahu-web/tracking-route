@@ -51,7 +51,7 @@ export function LoginPage() {
         className="panel relative w-full max-w-sm space-y-5 p-8"
       >
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Sign in to FieldTrack</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">Sign in to PMC SMART TRACK</h1>
           <p className="mt-1 text-sm text-ink-2">See where your field team is, right now.</p>
         </div>
         <Field label="Email" htmlFor="email" error={f.formState.errors.email?.message}>

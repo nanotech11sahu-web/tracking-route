@@ -327,7 +327,7 @@ export class BusinessesService implements OnApplicationBootstrap {
 
   async template(): Promise<Buffer> {
     const wb = new ExcelJS.Workbook();
-    wb.creator = 'FieldTrack';
+    wb.creator = 'PMC SMART TRACK';
     const ws = wb.addWorksheet('Businesses', { views: [{ state: 'frozen', ySplit: 1 }] });
     ws.columns = TEMPLATE.map((c) => ({ header: c.header + (c.key === 'name' ? ' *' : ''), key: c.key, width: c.width }));
     ws.getRow(1).font = { bold: true };

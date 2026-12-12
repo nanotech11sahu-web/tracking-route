@@ -72,7 +72,7 @@ class AppUpdater @Inject constructor(
         val dm = context.getSystemService(DownloadManager::class.java)
         val id = dm.enqueue(
             DownloadManager.Request(Uri.parse(update.downloadUrl))
-                .setTitle("FieldTrack ${update.versionName}")
+                .setTitle("PMC SMART TRACK ${update.versionName}")
                 .setMimeType(APK_MIME)
                 .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE)
                 .setDestinationUri(Uri.fromFile(target)),

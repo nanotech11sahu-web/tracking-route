@@ -33,7 +33,7 @@ function App() {
       <div className="grid h-full place-items-center">
         <div className="flex items-center gap-3 text-ink-2">
           <span className="size-2 animate-ping rounded-full bg-accent" />
-          Opening FieldTrack
+          Opening PMC SMART TRACK
         </div>
       </div>
     );

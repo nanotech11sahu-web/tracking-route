@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /app/assets/
+Disallow: /app/
+Disallow: /api/
+Disallow: /admin.html
+Disallow: /employee.html
+Disallow: /diag.html
+
+Sitemap: https://tracking.indiapmc.com/sitemap.xml

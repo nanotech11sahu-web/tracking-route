@@ -88,7 +88,7 @@ export class ReportsController {
     const f = { team: q.team, employeeId: q.employeeId ? Number(q.employeeId) : undefined };
     const days = Math.ceil((r.to.getTime() - r.from.getTime()) / 86400000);
     const [{ n }] = await this.db.q<{ n: number }>('SELECT COUNT(*) AS n FROM employees WHERE company_id = ? AND deleted_at IS NULL', [who.companyId]);
-    const name = `fieldtrack-${type}-${istDate(r.from)}-to-${istDate(r.to)}.${format}`;
+    const name = `pmc-smart-track-${type}-${istDate(r.from)}-to-${istDate(r.to)}.${format}`;
     await this.audit.record({ companyId: who.companyId, actorType: 'USER', actorId: who.id, action: 'report.export', entity: 'report', entityId: type, after: { format, from: q.from, to: q.to }, ...meta });
     if (Number(n) * (type === 'daily' ? days : 1) <= BACKGROUND_ROWS) {
       const file = await this.reports.render(format, type, await this.reports.run(type, who, r.from, r.to, f));

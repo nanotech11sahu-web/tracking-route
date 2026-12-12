@@ -1,7 +1,8 @@
 import { AnimatePresence, motion, useScroll, useSpring } from 'framer-motion';
 import { Menu, Plus, X } from 'lucide-react';
 import { lazy, Suspense, useEffect, useState } from 'react';
-import { contactLinks } from './contact';
+import { COMPANY, contactLinks } from './contact';
+import { randomQuestions } from './faq';
 import { Features } from './Features';
 import { Hero } from './Hero';
 import { EASE, Heading, Logo, Reveal, Wrap } from './kit';
@@ -12,14 +13,6 @@ const Reports = lazy(() => import('./Reports'));
 const Pricing = lazy(() => import('./Pricing'));
 
 const NAV = [['day', 'How it works'], ['reports', 'Reports'], ['features', 'Features'], ['pricing', 'Pricing'], ['faq', 'Questions']];
-
-const FAQ = [
-  ['Which phones does the app work on?', 'Android 8 or newer. The dashboard opens in any modern web browser.'],
-  ['Does it work without internet?', 'Yes. The app keeps location and visits on the phone and sends them when the network is back.'],
-  ['Can we add our existing shop list?', 'Yes. Download the Excel template from the dashboard, fill it and upload it.'],
-  ['Can a manager see only their own team?', 'Yes. A manager login shows only the employees assigned to that manager.'],
-  ['How is the price worked out?', 'Your team size sets one rate, and that rate applies to every field employee.'],
-];
 
 function Header() {
   const [open, setOpen] = useState(false);
@@ -42,7 +35,7 @@ function Header() {
   return (
     <header className="sticky top-0 z-30 border-b border-white/10 bg-deep text-white">
       <Wrap className="flex min-h-18 items-center justify-between gap-4">
-        <a href="/" className="flex min-h-11 items-center gap-2.5 text-xl font-semibold"><Logo />FieldTrack</a>
+        <a href="/" className="flex min-h-11 items-center gap-2 text-sm font-semibold whitespace-nowrap sm:text-lg"><Logo />PMC SMART TRACK</a>
         <nav aria-label="Main" className="hidden items-center gap-1 lg:flex">
           {NAV.map(([id, label]) => (
             <a key={id} href={'#' + id} aria-current={active === id ? 'true' : undefined} className={`relative inline-flex min-h-11 items-center px-4 font-medium ${active === id ? 'text-white' : 'text-white/65 hover:text-white'}`}>
@@ -72,12 +65,13 @@ function Header() {
 
 function Faq() {
   const [open, setOpen] = useState<number | null>(0);
+  const [questions] = useState(() => randomQuestions(7));
   return (
     <section id="faq" className="bg-mist py-16 md:py-24">
       <Wrap className="grid gap-10 lg:grid-cols-[0.8fr_1.2fr]">
         <Heading title="Common questions" sub="Short answers before you start." />
         <div className="grid content-start gap-2">
-          {FAQ.map(([q, a], i) => {
+          {questions.map(([q, a], i) => {
             const on = open === i;
             return (
               <Reveal key={q} delay={i * 0.05}>
@@ -110,10 +104,10 @@ function Closing() {
           ))}
         </svg>
         <h2 className="text-[clamp(1.75rem,3.6vw,2.75rem)] leading-tight font-semibold tracking-tight">See today’s visits now</h2>
-        <p className="mt-3 text-lg text-white/80">Already using FieldTrack? Sign in to open your dashboard.</p>
+        <p className="mt-3 text-lg text-white/80">Already using PMC SMART TRACK? Sign in to open your dashboard.</p>
         <a href="/app/" className="mt-8 inline-flex min-h-13 items-center rounded-xl bg-white px-10 font-semibold text-deep transition-transform duration-150 hover:-translate-y-0.5">Login</a>
         {contactLinks.length > 0 && (
-          <p className="mt-6">New to FieldTrack? {contactLinks.map((l) => <a key={l.href} href={l.href} className="inline-block px-3 py-2 underline">{l.label}</a>)}</p>
+          <p className="mt-6">New to PMC SMART TRACK? {contactLinks.map((l) => <a key={l.href} href={l.href} className="inline-block px-3 py-2 underline">{l.label}</a>)}</p>
         )}
       </Wrap>
     </section>
@@ -121,13 +115,14 @@ function Closing() {
 }
 
 function Footer() {
-  const link = 'flex min-h-11 items-center text-white/75 hover:text-white hover:underline';
+  const link = 'flex min-h-11 items-center break-all text-white/75 hover:text-white hover:underline';
   return (
     <footer className="bg-deep pt-14 text-white">
-      <Wrap className="grid gap-10 md:grid-cols-[2fr_1fr_1fr]">
+      <Wrap className="grid gap-10 md:grid-cols-[1.6fr_0.8fr_0.8fr_1.4fr]">
         <div>
-          <p className="flex items-center gap-2.5 text-xl font-semibold"><Logo />FieldTrack</p>
-          <p className="mt-3 max-w-sm text-white/70">Attendance, live tracking and shop visits for field teams.</p>
+          <p className="flex items-center gap-2.5 text-xl font-semibold"><Logo />PMC SMART TRACK</p>
+          <p className="mt-3 font-semibold text-sun">{COMPANY.tagline}</p>
+          <p className="mt-2 max-w-sm text-white/70">GPS employee tracking, attendance and field visit management for business teams.</p>
         </div>
         <nav aria-label="Product">
           <h2 className="font-semibold">Product</h2>
@@ -137,10 +132,15 @@ function Footer() {
           <h2 className="font-semibold">Account</h2>
           <a href="/app/" className={link}>Login</a>
           <a href="#faq" className={link}>Questions</a>
-          {contactLinks.map((l) => <a key={l.href} href={l.href} className={link}>{l.label}</a>)}
         </nav>
+        <address className="not-italic">
+          <h2 className="font-semibold">{COMPANY.name}</h2>
+          <a href={'https://' + COMPANY.website} target="_blank" rel="noreferrer" className={link}>Website: {COMPANY.website}</a>
+          <a href={'tel:+91' + COMPANY.phone} className={link}>Contact: {COMPANY.phone}</a>
+          <a href={'mailto:' + COMPANY.email} className={link}>Email: {COMPANY.email}</a>
+        </address>
       </Wrap>
-      <Wrap className="mt-10"><p className="border-t border-white/15 py-6 text-sm text-white/60">© {new Date().getFullYear()} FieldTrack</p></Wrap>
+      <Wrap className="mt-10"><p className="border-t border-white/15 py-6 text-sm text-white/60">© {new Date().getFullYear()} PMC SMART TRACK. All rights reserved. A product of {COMPANY.name}.</p></Wrap>
     </footer>
   );
 }

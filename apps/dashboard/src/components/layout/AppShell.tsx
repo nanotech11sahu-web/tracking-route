@@ -150,7 +150,7 @@ export function AppShell() {
             <circle cx="4" cy="18" r="2.4" fill="currentColor" />
             <circle cx="20" cy="14" r="2.4" fill="var(--moving)" />
           </svg>
-          {!collapsed && <span className="text-lg font-semibold tracking-tight">FieldTrack</span>}
+          {!collapsed && <span className="text-base font-semibold tracking-tight whitespace-nowrap">PMC SMART TRACK</span>}
         </div>
         <nav className="flex-1 space-y-5 overflow-y-auto px-2 py-3" aria-label="Main">
           {NAV.map((g) => {

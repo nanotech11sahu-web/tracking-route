@@ -29,7 +29,7 @@ function Report({ id, title, about }: { id: string; title: string; about: string
   const download = () => {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([toCsv(q.data as Data)], { type: 'text/csv;charset=utf-8' }));
-    a.download = `fieldtrack-${id}-${f.from}-to-${f.to}.csv`;
+    a.download = `pmc-smart-track-${id}-${f.from}-to-${f.to}.csv`;
     a.click();
     URL.revokeObjectURL(a.href);
   };
