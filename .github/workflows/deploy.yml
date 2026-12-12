@@ -59,6 +59,8 @@ jobs:
       APP_ID: ${{ vars.GDDY_APP_ID }}
       APP_NAME: ${{ vars.GDDY_APP_NAME || 'tracking-route-new' }}
       APP_HINT: dmttbq1ua4
+      REPO: ${{ github.repository }}
+      BRANCH: ${{ github.ref_name }}
     steps:
       - name: Check deploy settings
         id: cfg
@@ -79,8 +81,7 @@ jobs:
           curl -fsSL https://github.com/godaddy/cli/releases/latest/download/install.sh | bash
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
-      # GoDaddy cannot read a private GitHub repo, so the committed files are sent to it as a zip.
-      - name: Upload ${{ github.ref_name }} to the app (PREVIEW)
+      - name: Pull ${{ github.ref_name }} into the app (PREVIEW)
         if: steps.cfg.outputs.ready == 'true'
         run: |
           gddy --version
@@ -92,8 +93,7 @@ jobs:
           fi
           echo "Using app $APP_ID"
           echo "APP_ID=$APP_ID" >> "$GITHUB_ENV"
-          git archive --format=zip -o "$RUNNER_TEMP/source.zip" HEAD
-          gddy hosting source upload --app-id "$APP_ID" --file "$RUNNER_TEMP/source.zip" | tee source.json
+          gddy hosting source github --app-id "$APP_ID" --repo "$REPO" --branch "$BRANCH" | tee source.json
           IMPORT_ID=$(python3 .github/gddy_field.py source.json importId import-id id)
           [ -n "$IMPORT_ID" ] || { echo "::error::No import id in the CLI output"; exit 1; }
           for i in $(seq 1 90); do
