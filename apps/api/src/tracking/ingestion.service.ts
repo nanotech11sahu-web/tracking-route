@@ -294,6 +294,9 @@ export class IngestionService {
         await this.setStatus(who, 'GPS_OFF', { gpsEnabled: false });
       } else if (state?.locationEnabled === true) {
         await this.alerts.resolveByKeys(who.companyId, [`GPS_OFF:${sid}`], 'GPS is on');
+        // The phone may never send GPS_ON (e.g. the tracking service restarted while GPS was off), so the heartbeat clears the status too.
+        const cur = await this.live.get(who.companyId, who.id);
+        if (cur?.status === 'GPS_OFF') await this.setStatus(who, 'ON_DUTY_STOPPED', { gpsEnabled: true });
       }
       if (state?.backgroundLocationGranted === false || state?.preciseLocationGranted === false) {
         await this.alerts.raise({ companyId: who.companyId, employeeId: who.id, sessionId: sid, type: 'PERMISSION_REVOKED', severity: 'CRITICAL', message: 'Location permission is not fully granted', dedupeKey: `PERMISSION:${who.id}` });
