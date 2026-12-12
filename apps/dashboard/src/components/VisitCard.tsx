@@ -13,6 +13,9 @@ export interface VisitCardData {
   resultCode: string | null;
   followUp: string | null;
   remarks: string | null;
+  /** The shop's own saved address (Excel upload or typed when the shop was added). */
+  shopAddress: string | null;
+  /** Area worked out from the check-in GPS point. Often only the town name. */
   address: string | null;
 }
 
@@ -25,7 +28,7 @@ const TONE_DOT: Record<string, string> = {
 
 /**
  * Card that stays open next to a visit pin. Small by default (shop, time, result) so the map stays readable;
- * the selected visit expands to show purpose, follow-up, remarks and address.
+ * the selected visit expands to show purpose, follow-up, remarks and addresses.
  */
 export function VisitCard({ v, active, onClick }: { v: VisitCardData; active?: boolean; onClick?: () => void }) {
   const tone = v.resultCode ? RESULT_TONE[v.resultCode] ?? 'neutral' : 'accent';
@@ -44,7 +47,8 @@ export function VisitCard({ v, active, onClick }: { v: VisitCardData; active?: b
           {v.purpose && <p>Purpose: {v.purpose}</p>}
           {v.followUp && <p>Follow-up: {v.followUp}</p>}
           {v.remarks && <p className="line-clamp-3">“{v.remarks}”</p>}
-          {v.address && <p className="line-clamp-2 text-ink-3">{v.address}</p>}
+          {v.shopAddress && <p className="line-clamp-3">Address: {v.shopAddress}</p>}
+          {v.address && <p className="line-clamp-2 text-ink-3">GPS area: {v.address}</p>}
         </div>
       )}
     </div>

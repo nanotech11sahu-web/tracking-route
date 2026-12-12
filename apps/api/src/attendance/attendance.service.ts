@@ -5,7 +5,7 @@ import { AppError, isDupError, notFound } from '../common/errors';
 import { validCoord } from '../common/geo';
 import { istDayStart, iso } from '../common/time';
 import { scopeClause } from '../common/scope';
-import { parseJson } from '../common/ids';
+import { fullAddress, parseJson } from '../common/ids';
 import type { AdminPrincipal, EmployeePrincipal } from '../auth/auth.types';
 import type { ReqMeta } from '../auth/decorators';
 import { AuditService } from '../audit/audit.service';
@@ -310,8 +310,8 @@ export class AttendanceService {
     for (const e of events) items.push({ kind: 'EVENT', at: iso(e.occurred_at), data: { type: e.type, payload: parseJson(e.payload, {}) } });
     const stops = await this.db.q<{ id: number; center_lat: number; center_lng: number; arrived_at: Date; departed_at: Date | null; duration_s: number; address: string | null }>('SELECT * FROM stops WHERE session_id = ? ORDER BY arrived_at', [id]);
     for (const st of stops) items.push({ kind: 'STOP', at: iso(st.arrived_at), endAt: iso(st.departed_at), data: { id: String(st.id), lat: st.center_lat, lng: st.center_lng, durationS: st.duration_s, address: st.address } });
-    const visits = await this.db.q<{ id: number; client_name: string | null; business_name: string | null; business_mobile: string | null; check_in_at: Date; check_out_at: Date | null; outcome: string | null; result: string | null; purpose: string | null; follow_up_date: Date | string | null; note: string | null; check_in_lat: number; check_in_lng: number; check_out_lat: number | null; check_out_lng: number | null; check_in_address: string | null; photo_ids: unknown; flags: unknown }>(
-      'SELECT v.*, c.name AS client_name, b.name AS business_name, b.mobile AS business_mobile FROM visits v LEFT JOIN clients c ON c.id = v.client_id LEFT JOIN businesses b ON b.id = v.business_id WHERE v.session_id = ? ORDER BY v.check_in_at',
+    const visits = await this.db.q<{ id: number; client_name: string | null; business_name: string | null; business_mobile: string | null; business_address: string | null; business_city: string | null; check_in_at: Date; check_out_at: Date | null; outcome: string | null; result: string | null; purpose: string | null; follow_up_date: Date | string | null; note: string | null; check_in_lat: number; check_in_lng: number; check_out_lat: number | null; check_out_lng: number | null; check_in_address: string | null; photo_ids: unknown; flags: unknown }>(
+      'SELECT v.*, c.name AS client_name, b.name AS business_name, b.mobile AS business_mobile, b.address AS business_address, b.city AS business_city FROM visits v LEFT JOIN clients c ON c.id = v.client_id LEFT JOIN businesses b ON b.id = v.business_id WHERE v.session_id = ? ORDER BY v.check_in_at',
       [id],
     );
     for (const v of visits) {
@@ -319,7 +319,7 @@ export class AttendanceService {
       items.push({
         kind: 'VISIT', at: iso(v.check_in_at), endAt: iso(v.check_out_at),
         data: {
-          id: String(v.id), client: v.business_name ?? v.client_name ?? 'Visit', mobile: v.business_mobile, outcome: v.result ?? v.outcome, result: v.result, purpose: v.purpose,
+          id: String(v.id), client: v.business_name ?? v.client_name ?? 'Visit', mobile: v.business_mobile, shopAddress: fullAddress(v.business_address, v.business_city), outcome: v.result ?? v.outcome, result: v.result, purpose: v.purpose,
           followUpDate: v.follow_up_date ? String(v.follow_up_date instanceof Date ? v.follow_up_date.toISOString() : v.follow_up_date).slice(0, 10) : null, remarks: v.note,
           lat: v.check_in_lat, lng: v.check_in_lng, outLat: v.check_out_lat, outLng: v.check_out_lng, address: v.check_in_address,
           durationS: v.check_out_at ? Math.round((new Date(v.check_out_at).getTime() - new Date(v.check_in_at).getTime()) / 1000) : null,

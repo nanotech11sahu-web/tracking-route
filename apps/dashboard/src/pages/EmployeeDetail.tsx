@@ -274,7 +274,7 @@ function SessionView({ sessionId }: { sessionId: string }) {
                 return null;
               })}
               {items.filter((it) => it.kind === 'VISIT').map((it, n) => {
-                const c = it.data as { client?: string; lat?: number; lng?: number; result?: string | null; outcome?: string | null; purpose?: string | null; durationS?: number | null; followUpDate?: string | null; remarks?: string | null; address?: string | null };
+                const c = it.data as { client?: string; lat?: number; lng?: number; result?: string | null; outcome?: string | null; purpose?: string | null; durationS?: number | null; followUpDate?: string | null; remarks?: string | null; shopAddress?: string | null; address?: string | null };
                 const v = items.indexOf(it);
                 const pos = c.lat != null && c.lng != null ? { lat: c.lat, lng: c.lng } : pts.find((p) => p.t >= new Date(it.at).getTime()) ?? pts[pts.length - 1];
                 if (!pos) return null;
@@ -282,7 +282,7 @@ function SessionView({ sessionId }: { sessionId: string }) {
                 const label = resultLabel(c.result ?? null, c.outcome);
                 const color = it.endAt ? 'var(--accent)' : 'var(--moving)';
                 const html = `<div style="display:flex;align-items:center;gap:4px;transform:translate(0,0)"><div style="display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:${color};color:white;font-weight:700;font-size:12px;border:2px solid white;box-shadow:0 1px 3px rgba(0,0,0,.25)">${n + 1}</div></div>`;
-                const card = <VisitCard active={hl} onClick={() => setHoverIdx(v)} v={{ n: n + 1, business: String(c.client ?? 'Visit'), checkInAt: it.at, checkOutAt: it.endAt ?? null, durationS: c.durationS ?? null, purpose: purposeLabel(c.purpose ?? null), result: label, resultCode: c.result ?? c.outcome ?? null, followUp: c.followUpDate ? day(c.followUpDate) : null, remarks: c.remarks ?? null, address: c.address ?? null }} />;
+                const card = <VisitCard active={hl} onClick={() => setHoverIdx(v)} v={{ n: n + 1, business: String(c.client ?? 'Visit'), checkInAt: it.at, checkOutAt: it.endAt ?? null, durationS: c.durationS ?? null, purpose: purposeLabel(c.purpose ?? null), result: label, resultCode: c.result ?? c.outcome ?? null, followUp: c.followUpDate ? day(c.followUpDate) : null, remarks: c.remarks ?? null, shopAddress: c.shopAddress ?? null, address: c.address ?? null }} />;
                 return <MapMarker key={'v' + it.data.id} position={[pos.lat, pos.lng]} glide={false} size={26} zIndex={hl ? 960 : 700} html={html} card={card} cardSide={(['top', 'right', 'bottom', 'left'] as const)[n % 4]} tooltip={`${n + 1}. ${c.client}`} onClick={() => setHoverIdx(v)} />;
               })}
               {playhead && <MapMarker position={playhead} glide={false} size={22} zIndex={1000} html={`<div class="ft-pin" data-status="ON_DUTY_MOVING" style="width:22px;height:22px;font-size:0"></div>`} />}

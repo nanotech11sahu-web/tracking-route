@@ -42,3 +42,11 @@ export function parseJson<T>(v: unknown, fallback: T): T {
     return fallback;
   }
 }
+
+/** Shop address with its city added when the address does not already mention it. */
+export function fullAddress(address?: string | null, city?: string | null): string | null {
+  const a = address?.trim();
+  const c = city?.trim();
+  if (!a) return c || null;
+  return c && !a.toLowerCase().includes(c.toLowerCase()) ? `${a}, ${c}` : a;
+}

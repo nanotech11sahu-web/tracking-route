@@ -201,7 +201,7 @@ export function VisitsPage() {
                   html={pinHtml(data.length - i, v.open ? 'var(--moving)' : 'var(--accent)', v.id === openId)}
                   tooltip={`${name(v)} · ${v.employeeName} · ${day(v.checkInAt)} ${time(v.checkInAt)}`}
                   cardSide={(['top', 'right', 'bottom', 'left'] as const)[i % 4]}
-                  card={cards ? <VisitCard active={v.id === openId} onClick={() => setOpenId(v.id)} v={{ n: data.length - i, business: name(v), employee: `${v.employeeName} (${v.employeeCode})`, checkInAt: v.checkInAt, checkOutAt: v.checkOutAt, durationS: v.durationS, purpose: purposeLabel(v.purpose), result: resultLabel(v.result, v.outcome), resultCode: v.result ?? v.outcome, followUp: v.followUpDate ? day(v.followUpDate) : null, remarks: v.remarks, address: v.checkInAddress }} /> : undefined}
+                  card={cards ? <VisitCard active={v.id === openId} onClick={() => setOpenId(v.id)} v={{ n: data.length - i, business: name(v), employee: `${v.employeeName} (${v.employeeCode})`, checkInAt: v.checkInAt, checkOutAt: v.checkOutAt, durationS: v.durationS, purpose: purposeLabel(v.purpose), result: resultLabel(v.result, v.outcome), resultCode: v.result ?? v.outcome, followUp: v.followUpDate ? day(v.followUpDate) : null, remarks: v.remarks, shopAddress: v.businessAddress, address: v.checkInAddress }} /> : undefined}
                   onClick={() => setOpenId(v.id)} />
               ))}
             </MapView>

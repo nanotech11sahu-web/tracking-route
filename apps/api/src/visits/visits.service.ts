@@ -4,7 +4,7 @@ import { FOLLOW_UP_REQUIRED_RESULTS, LIMITS, PATTERNS, REMARKS_REQUIRED_RESULTS,
 import { DbService, Param } from '../db/db.service';
 import { AppError, isDupError, notFound } from '../common/errors';
 import { haversine, validCoord } from '../common/geo';
-import { decodeCursor, encodeCursor, pageNo, parseJson, sid } from '../common/ids';
+import { decodeCursor, encodeCursor, fullAddress, pageNo, parseJson, sid } from '../common/ids';
 import { istDate, iso } from '../common/time';
 import { scopeClause } from '../common/scope';
 import type { AdminPrincipal, EmployeePrincipal } from '../auth/auth.types';
@@ -125,6 +125,7 @@ interface VisitRow {
   business_contact?: string | null;
   business_mobile?: string | null;
   business_address?: string | null;
+  business_city?: string | null;
   client_name?: string;
   client_lat?: number;
   client_lng?: number;
@@ -151,7 +152,7 @@ export class VisitsService {
     const photos = parseJson<string[]>(v.photo_ids, []);
     return {
       id: String(v.id), sessionId: String(v.session_id), employeeId: String(v.employee_id), employeeName: v.employee_name ?? null, employeeCode: v.employee_code ?? null,
-      businessId: sid(v.business_id), businessName: v.business_name ?? null, businessContact: v.business_contact ?? null, businessMobile: v.business_mobile ?? null, businessAddress: v.business_address ?? null,
+      businessId: sid(v.business_id), businessName: v.business_name ?? null, businessContact: v.business_contact ?? null, businessMobile: v.business_mobile ?? null, businessAddress: fullAddress(v.business_address, v.business_city),
       purpose: v.purpose, result: v.result, remarks: v.note, followUpDate: v.follow_up_date ? (v.follow_up_date instanceof Date ? istDate(v.follow_up_date) : String(v.follow_up_date).slice(0, 10)) : null,
       checkInAddress: v.check_in_address, checkOutAddress: v.check_out_address, open: !v.check_out_at,
       clientId: sid(v.client_id), clientName: v.business_name ?? v.client_name ?? null, clientLat: v.client_lat ?? null, clientLng: v.client_lng ?? null, clientRadiusM: v.client_radius_m ?? null,
@@ -163,7 +164,7 @@ export class VisitsService {
   }
 
   private readonly select = `SELECT v.*, c.name AS client_name, c.lat AS client_lat, c.lng AS client_lng, c.radius_m AS client_radius_m, c.verified AS client_verified, e.name AS employee_name, e.employee_code,
-      b.name AS business_name, b.contact_name AS business_contact, b.mobile AS business_mobile, b.address AS business_address
+      b.name AS business_name, b.contact_name AS business_contact, b.mobile AS business_mobile, b.address AS business_address, b.city AS business_city
     FROM visits v LEFT JOIN clients c ON c.id = v.client_id LEFT JOIN businesses b ON b.id = v.business_id JOIN employees e ON e.id = v.employee_id`;
 
   /** One check-in or check-out at a time per employee, so two taps cannot open two visits. */
