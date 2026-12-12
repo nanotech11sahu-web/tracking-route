@@ -149,7 +149,7 @@ export function Hero() {
               <a href="#pricing" className="inline-flex min-h-13 items-center rounded-xl bg-sun px-7 font-semibold text-deep transition-transform duration-150 hover:-translate-y-0.5">See pricing</a>
               <a href="/app/" className="inline-flex min-h-13 items-center rounded-xl border border-white/30 px-7 font-medium hover:bg-white/10">Login to dashboard</a>
             </div>
-            <p className="mt-6 text-sm text-white/60">₹99 a month covers up to 10 employees. Each extra one costs less as your team grows.</p>
+            <p className="mt-6 text-sm text-white/60">From ₹99 per employee a month, and less for bigger teams.</p>
           </motion.div>
         </div>
         <motion.div initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.2, duration: 0.6, ease: EASE }} className="min-w-0">

@@ -2,7 +2,7 @@
 const SITE = 'https://tracking.indiapmc.com/';
 const NAME = 'PMC SMART TRACK';
 const TITLE = 'PMC SMART TRACK | GPS Employee Tracking and Attendance App';
-const DESCRIPTION = 'PMC SMART TRACK: GPS employee tracking, attendance and client visit management for field teams. From ₹99 a month for up to 10 employees. Call 9437404000.';
+const DESCRIPTION = 'PMC SMART TRACK: GPS employee tracking, attendance and client visit management for field teams. Plans from ₹99 per employee a month, less for bigger teams. Call 9437404000.';
 const KEYWORDS = 'PMC SMART TRACK, PMC Smart Track, employee tracking app, GPS attendance app, field employee tracking software, sales team tracking, client visit management, attendance management India, Rourkela, Perfect Media Communication';
 
 const DATA = {
@@ -27,6 +27,7 @@ const DATA = {
       publisher: { '@id': SITE + '#company' },
       offers: [
         { '@type': 'Offer', name: 'Starter', price: '99', priceCurrency: 'INR' },
+        { '@type': 'Offer', name: 'Standard', price: '149', priceCurrency: 'INR' },
         { '@type': 'Offer', name: 'Pro', price: '199', priceCurrency: 'INR' },
       ],
     },
