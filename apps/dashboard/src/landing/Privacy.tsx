@@ -1,14 +1,15 @@
+import { useEffect } from 'react';
 import { COMPANY } from './contact';
 import { Logo, Wrap } from './kit';
 
 // Served at /privacy. Google Play links here, so keep it true to what the app and server actually do.
-const UPDATED = '12 December 2026';
+const UPDATED = '16 December 2026';
 
 const link = 'font-medium text-teal underline break-all';
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+function Section({ title, id, children }: { title: string; id?: string; children: React.ReactNode }) {
   return (
-    <section className="mt-10">
+    <section id={id} className="mt-10 scroll-mt-6">
       <h2 className="text-xl font-semibold">{title}</h2>
       <div className="mt-3 space-y-3 leading-relaxed text-ink-2 [&_ul]:list-disc [&_ul]:space-y-2 [&_ul]:pl-5">{children}</div>
     </section>
@@ -16,6 +17,10 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 }
 
 export function Privacy() {
+  // The page renders after load, so the browser cannot jump to /privacy#delete-account by itself.
+  useEffect(() => {
+    if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+  }, []);
   return (
     <>
       <header className="bg-deep text-white">
@@ -67,9 +72,20 @@ export function Privacy() {
             <p>Data travels over encrypted HTTPS connections. Passwords are stored only as salted hashes. Each account is linked to one phone, and access to records is limited by company and role.</p>
           </Section>
 
-          <Section title="How long it is kept and how to delete it">
+          <Section title="How long it is kept">
             <p>Selfies and detailed location history are deleted after your company's retention period, which is 12 months unless the company changes it. Attendance summaries, visit records and visit photos are kept until your company asks for them to be deleted.</p>
-            <p>You can ask to see, correct or delete your data, or to close your account. Ask your company's admin, or contact us using the details below.</p>
+          </Section>
+
+          <Section id="delete-account" title="Delete your PMC SMART TRACK account and data">
+            <p>Your account belongs to your employer's company, so a deletion request is handled by the company admin or by us. To ask for your PMC SMART TRACK account and data to be deleted:</p>
+            <ol className="list-decimal space-y-2 pl-5">
+              <li>Ask your company's admin to remove your account from the PMC SMART TRACK dashboard, or email <a className={link} href={'mailto:' + COMPANY.email + '?subject=Delete%20my%20PMC%20SMART%20TRACK%20account'}>{COMPANY.email}</a> with the subject "Delete my PMC SMART TRACK account".</li>
+              <li>In the email, give your name, your employee code or mobile number, and your company name, so we can find the right account.</li>
+              <li>We confirm the request with your company's admin and reply to you by email once it is done.</li>
+            </ol>
+            <p><strong>What is deleted:</strong> your account and sign-in, your phone link, your selfies, your location history and route points, and the details of your phone.</p>
+            <p><strong>What may be kept:</strong> attendance summaries and visit records that your employer needs for its own business records, kept only until your employer asks for them to be deleted, and records we must keep by law.</p>
+            <p>You can also ask us to delete only some of your data, such as your selfies or location history, without closing the account. Use the same email address.</p>
           </Section>
 
           <Section title="Contact">
