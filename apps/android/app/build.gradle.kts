@@ -11,7 +11,7 @@ plugins {
 fun prop(name: String, default: String = ""): String = providers.gradleProperty(name).orNull ?: default
 fun quoted(value: String) = "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
 
-val localBaseUrl = prop("ftLocalBaseUrl", "https://tracking.indiapmc.com/api/v1/")
+val localBaseUrl = prop("ftLocalBaseUrl", "https://pmcsmarttrack.com/api/v1/")
 val keystoreProps = Properties().apply {
     val f = rootProject.file("keystore.properties")
     if (f.exists()) f.inputStream().use { load(it) }
@@ -31,7 +31,7 @@ android {
         versionName = prop("ftVersionName", "1.0.0")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-        buildConfigField("String", "PRIVACY_URL", quoted(prop("ftPrivacyUrl", "https://tracking.indiapmc.com/privacy")))
+        buildConfigField("String", "PRIVACY_URL", quoted(prop("ftPrivacyUrl", "https://pmcsmarttrack.com/privacy")))
         buildConfigField("String", "COMPANY_NAME", quoted(prop("ftCompanyName", "your company")))
         buildConfigField("String", "FCM_APP_ID", quoted(prop("ftFcmAppId")))
         buildConfigField("String", "FCM_API_KEY", quoted(prop("ftFcmApiKey")))

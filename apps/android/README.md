@@ -18,7 +18,7 @@ field staff side of FieldTrack. It talks to the NestJS API in `apps/api` using t
 | `play` | `./gradlew bundlePlayRelease` → `app/build/outputs/bundle/playRelease/app-play-release.aab` | Google Play (no `REQUEST_INSTALL_PACKAGES`, no self-signature check, because Play re-signs) | Upload to Play Console |
 | `direct` | `./gradlew assembleDirectRelease` → `app/build/outputs/apk/direct/release/app-direct-release.apk` | the app downloads and installs new APKs itself | APK you send to phones |
 
-The privacy policy link in the app is `ftPrivacyUrl` (default `https://tracking.indiapmc.com/privacy`). Publishing a newer
+The privacy policy link in the app is `ftPrivacyUrl` (default `https://pmcsmarttrack.com/privacy`). Publishing a newer
 version in the admin dashboard makes Play installs show an "Update on Google Play" prompt, so publish it there only after
 Play has released that version. A phone moving between the two builds is signed with a different key, so the admin has
 to reset its device binding.
@@ -41,7 +41,7 @@ Pass with `-P` on the command line or put them in `~/.gradle/gradle.properties` 
 
 | Property | Meaning | Default |
 | --- | --- | --- |
-| `ftLocalBaseUrl` | fallback for all three types | `https://tracking.indiapmc.com/api/v1/` |
+| `ftLocalBaseUrl` | fallback for all three types | `https://pmcsmarttrack.com/api/v1/` |
 | `ftDebugBaseUrl` / `ftStagingBaseUrl` / `ftReleaseBaseUrl` | per build type base URL, must end in `/api/v1/` | `ftLocalBaseUrl` |
 | `ftCompanyName` | shown in the notification "On duty – location shared with …" | `your company` |
 | `ftVersionCode` / `ftVersionName` | app version | `1` / `1.0.0` |

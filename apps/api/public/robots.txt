@@ -6,4 +6,4 @@ Disallow: /admin.html
 Disallow: /employee.html
 Disallow: /diag.html
 
-Sitemap: https://tracking.indiapmc.com/sitemap.xml
+Sitemap: https://pmcsmarttrack.com/sitemap.xml

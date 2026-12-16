@@ -351,7 +351,7 @@ describe('public pages', () => {
     const r = await ctx.http.get('/');
     expect(r.status).toBe(200);
     expect(r.text).toContain('<title>PMC SMART TRACK | GPS Employee Tracking and Attendance App</title>');
-    expect(r.text).toContain('rel="canonical" href="https://tracking.indiapmc.com/"');
+    expect(r.text).toContain('rel="canonical" href="https://pmcsmarttrack.com/"');
     for (const p of ['/robots.txt', '/sitemap.xml']) expect((await ctx.http.get(p)).status).toBe(200);
     expect((await ctx.http.get('/app/visits')).headers['x-robots-tag']).toBe('noindex');
     expect(r.headers['x-robots-tag']).toBeUndefined();

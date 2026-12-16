@@ -1,5 +1,5 @@
 /** Search and link-preview tags for the public landing page, added to the dashboard's HTML file when "/" is served. */
-const SITE = 'https://tracking.indiapmc.com/';
+const SITE = 'https://pmcsmarttrack.com/';
 const NAME = 'PMC SMART TRACK';
 const TITLE = 'PMC SMART TRACK | GPS Employee Tracking and Attendance App';
 const DESCRIPTION = 'PMC SMART TRACK: GPS employee tracking, attendance and client visit management for field teams. Plans from ₹99 per employee a month, less for bigger teams. Call 9437404000.';
