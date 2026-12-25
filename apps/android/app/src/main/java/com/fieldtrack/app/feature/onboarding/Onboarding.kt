@@ -2,6 +2,7 @@ package com.fieldtrack.app.feature.onboarding
 
 import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
@@ -44,6 +45,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -54,6 +56,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModel
@@ -200,14 +203,26 @@ fun rememberSetupAction(onResult: () -> Unit): (SetupItem) -> Unit {
         onResult()
     }
     val settings = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { onResult() }
+    // Android 11+ opens the app's location permission page (with "Allow all the time") for this request.
+    var backgroundAskedAt by remember { mutableLongStateOf(0L) }
+    val background = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        // Returning at once without a choice means the system will not ask again: send the user to the settings page.
+        if (!granted && System.currentTimeMillis() - backgroundAskedAt < 400) appDetails()
+        onResult()
+    }
     return { item ->
         when (item) {
             SetupItem.LOCATION, SetupItem.PRECISE_LOCATION ->
                 locationLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
             SetupItem.BACKGROUND_LOCATION ->
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) settings.launch(OemSettings.appDetails(context))
-                else if (Build.VERSION.SDK_INT == Build.VERSION_CODES.Q) single.launch(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
-                else onResult()
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    if (ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+                        locationLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+                    } else {
+                        backgroundAskedAt = System.currentTimeMillis()
+                        background.launch(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
+                    }
+                } else onResult()
             SetupItem.NOTIFICATIONS ->
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) single.launch(Manifest.permission.POST_NOTIFICATIONS)
                 else settings.launch(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName))
@@ -251,52 +266,82 @@ private fun PermissionSnapshot.done(item: SetupItem, oem: Boolean): Boolean = wh
     else -> isGranted(item, oem)
 }
 
-// ---------- Wizard ----------
+// ---------- Wizard (all permissions on one page) ----------
 
 @Composable
 fun PermissionWizardScreen(onDone: () -> Unit, vm: SetupViewModel = hiltViewModel()) {
     val snapshot by vm.snapshot.collectAsStateWithLifecycle()
     val oem by vm.oemConfirmed.collectAsStateWithLifecycle()
-    var index by remember { mutableIntStateOf(0) }
-    val steps = vm.steps
-    val action = rememberSetupAction { vm.refresh() }
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.refresh() }
-
-    LaunchedEffect(snapshot, oem, index) {
-        var i = index
-        while (i < steps.size && snapshot.done(steps[i], oem)) i++
-        if (i != index) index = i
+    var tick by remember { mutableIntStateOf(0) }
+    var auto by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    val tried = remember { mutableSetOf<SetupItem>() }
+    val action = rememberSetupAction {
+        vm.refresh()
+        busy = false
+        tick++
     }
-    if (index >= steps.size) {
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.refresh() }
+    val status = LocalStatusColors.current
+    val pending = vm.steps.filter { it.mandatory && !snapshot.done(it, oem) }
+
+    if (pending.isEmpty()) {
         LaunchedEffect(Unit) {
             vm.finishSetup()
             onDone()
         }
-        return
     }
-    val item = steps[index]
-    val c = content(item)
-    val uri = LocalUriHandler.current
-
-    Column(Modifier.fillMaxSize().safeDrawingPadding().padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Text(stringResource(R.string.wizard_step, index + 1, steps.size), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-        LinearProgressIndicator(progress = { (index + 1f) / steps.size }, modifier = Modifier.fillMaxWidth())
-        Spacer(Modifier.height(24.dp))
-        Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.size(112.dp).align(Alignment.CenterHorizontally)) {
-            Box(contentAlignment = Alignment.Center) { Icon(c.icon, contentDescription = null, modifier = Modifier.size(56.dp), tint = MaterialTheme.colorScheme.onPrimaryContainer) }
+    // "Allow all permissions" walks through the missing items one after another.
+    LaunchedEffect(auto, busy, tick, snapshot) {
+        if (!auto || busy) return@LaunchedEffect
+        val next = pending.firstOrNull { it !in tried }
+        if (next == null) {
+            auto = false
+            return@LaunchedEffect
         }
-        Text(stringResource(c.title), style = MaterialTheme.typography.headlineMedium)
-        Text(
-            if (item == SetupItem.OEM_AUTOSTART) stringResource(c.body, OemSettings.brandLabel) else stringResource(c.body),
-            style = MaterialTheme.typography.bodyLarge,
-        )
-        Spacer(Modifier.weight(1f))
-        PrimaryButton(stringResource(c.action), onClick = { action(item) })
-        if (item == SetupItem.OEM_AUTOSTART) {
-            SecondaryButton(stringResource(R.string.perm_oem_done), onClick = { vm.confirmOem() })
-            TextButton(onClick = { uri.openUri(OemSettings.dontKillMyAppUrl()) }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                Text(stringResource(R.string.perm_oem_help))
+        tried += next
+        busy = true
+        action(next)
+    }
+
+    Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+        Column(
+            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(stringResource(R.string.perm_all_title), style = MaterialTheme.typography.headlineMedium)
+            Text(stringResource(R.string.perm_all_intro), style = MaterialTheme.typography.bodyLarge)
+            if (snapshot.location && !snapshot.background) {
+                StatusBanner(stringResource(R.string.perm_all_required), status.badContainer, MaterialTheme.colorScheme.onSurface, Icons.Filled.Warning)
             }
+            vm.steps.forEach { item ->
+                val ok = snapshot.done(item, oem)
+                SectionCard(container = if (ok) status.okContainer else MaterialTheme.colorScheme.surface) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            if (ok) Icons.Filled.CheckCircle else content(item).icon,
+                            contentDescription = stringResource(if (ok) R.string.status_ok else R.string.status_missing),
+                            tint = if (ok) status.ok else MaterialTheme.colorScheme.primary,
+                        )
+                        Spacer(Modifier.width(12.dp))
+                        Text(stringResource(label(item)), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                        if (!ok) TextButton(onClick = {
+                            if (item == SetupItem.OEM_AUTOSTART) vm.confirmOem()
+                            auto = false
+                            busy = true
+                            action(item)
+                        }) { Text(stringResource(R.string.checklist_fix)) }
+                    }
+                }
+            }
+        }
+        Column(Modifier.padding(24.dp)) {
+            PrimaryButton(stringResource(R.string.perm_all_action), onClick = {
+                tried.clear()
+                busy = false
+                auto = true
+                tick++
+            }, enabled = pending.isNotEmpty())
         }
     }
 }
