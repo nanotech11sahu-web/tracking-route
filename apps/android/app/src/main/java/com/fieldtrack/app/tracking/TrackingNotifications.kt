@@ -23,6 +23,7 @@ class TrackingNotifications @Inject constructor(@ApplicationContext private val 
         const val CHANNEL_TRACKING = "on_duty_tracking"
         const val CHANNEL_ALERTS = "tracking_alerts"
         const val CHANNEL_UPDATES = "app_updates"
+        const val CHANNEL_MESSAGES = "messages"
         const val ID_TRACKING = 1001
         const val ID_STOPPED = 1002
         const val ID_GPS_OFF = 1003
@@ -48,6 +49,9 @@ class TrackingNotifications @Inject constructor(@ApplicationContext private val 
             NotificationChannel(CHANNEL_ALERTS, context.getString(R.string.notif_channel_alerts), NotificationManager.IMPORTANCE_HIGH),
         )
         nm.createNotificationChannel(
+            NotificationChannel(CHANNEL_MESSAGES, context.getString(R.string.notif_channel_messages), NotificationManager.IMPORTANCE_HIGH),
+        )
+        nm.createNotificationChannel(
             NotificationChannel(CHANNEL_UPDATES, context.getString(R.string.notif_channel_updates), NotificationManager.IMPORTANCE_DEFAULT),
         )
     }
@@ -57,6 +61,21 @@ class TrackingNotifications @Inject constructor(@ApplicationContext private val 
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
             .putExtra(EXTRA_DESTINATION, destination)
         return PendingIntent.getActivity(context, requestCode, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+    }
+
+    /** A message sent from the dashboard (reminder, announcement). */
+    fun notice(id: Int, title: String, body: String): Notification {
+        ensureChannels()
+        return NotificationCompat.Builder(context, CHANNEL_MESSAGES)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(title)
+            .setContentText(body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setAutoCancel(true)
+            .setCategory(NotificationCompat.CATEGORY_MESSAGE)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setContentIntent(openApp(DEST_HOME, 2))
+            .build()
     }
 
     fun tracking(durationText: String, pending: Int): Notification {

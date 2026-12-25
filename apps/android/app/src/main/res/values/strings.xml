@@ -244,6 +244,7 @@
     <!-- Notification -->
     <string name="notif_channel_tracking">On duty tracking</string>
     <string name="notif_channel_alerts">Tracking problems</string>
+    <string name="notif_channel_messages">Messages from your company</string>
     <string name="notif_channel_updates">App updates</string>
     <string name="notif_tracking_title">On duty – location shared with %1$s</string>
     <string name="notif_tracking_text">On duty %1$s · %2$s</string>

@@ -27,6 +27,7 @@ class FcmService : FirebaseMessagingService() {
     @Inject lateinit var updater: AppUpdater
     @Inject lateinit var events: AuthEvents
     @Inject lateinit var watchdog: Watchdog
+    @Inject lateinit var notifications: TrackingNotifications
     @Inject @AppScope lateinit var appScope: CoroutineScope
 
     override fun onNewToken(token: String) {
@@ -52,6 +53,14 @@ class FcmService : FirebaseMessagingService() {
                     sessionManager.onServerClosedSession(null, notify = false)
                     auth.forceSignOut()
                     events.emit(AuthSignal.DEVICE_UNBOUND)
+                }
+                "NOTICE" -> {
+                    val title = message.data["title"]?.takeIf { it.isNotBlank() } ?: return@launch
+                    val body = message.data["body"].orEmpty()
+                    runCatching {
+                        androidx.core.app.NotificationManagerCompat.from(this@FcmService)
+                            .notify((System.currentTimeMillis() % Int.MAX_VALUE).toInt(), notifications.notice(0, title, body))
+                    }
                 }
                 "UPDATE_AVAILABLE" -> updater.check(notify = true)
             }

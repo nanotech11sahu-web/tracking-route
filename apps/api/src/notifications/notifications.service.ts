@@ -2,7 +2,7 @@ import { Inject, Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { ENV, Env } from '../config/env';
 import { DbService } from '../db/db.service';
 
-export type PushType = 'LOCATE_NOW' | 'FORCE_PUNCH_OUT' | 'DEVICE_UNBOUND' | 'CONFIG_UPDATED' | 'LOGOUT';
+export type PushType = 'LOCATE_NOW' | 'FORCE_PUNCH_OUT' | 'DEVICE_UNBOUND' | 'CONFIG_UPDATED' | 'LOGOUT' | 'NOTICE';
 
 export interface PushSender {
   send(token: string, data: Record<string, string>): Promise<void>;

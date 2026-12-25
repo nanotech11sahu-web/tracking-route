@@ -73,6 +73,8 @@ android {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
             buildConfigField("String", "BASE_URL", quoted(prop("ftDebugBaseUrl", localBaseUrl)))
+            // The debug package is its own Firebase app, so it has its own app id.
+            buildConfigField("String", "FCM_APP_ID", quoted(prop("ftFcmDebugAppId", prop("ftFcmAppId"))))
         }
         getByName("release") {
             isMinifyEnabled = true
