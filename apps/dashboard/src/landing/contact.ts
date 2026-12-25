@@ -12,6 +12,12 @@ export const TIERS = [
   { name: 'Starter', pricePerUser: 199, users: '1–3 employees' },
 ];
 
+export const SOCIAL = {
+  instagram: 'https://www.instagram.com/pmcsmarttrack/',
+  facebook: 'https://www.facebook.com/profile.php?id=61597461067486',
+  youtube: 'https://www.youtube.com/@PMCSMARTTRACK',
+};
+
 /** Set this once the app is listed on Google Play; the badge then links to it. */
 export const PLAY_STORE_URL = '';
 

@@ -1,7 +1,7 @@
 // The header, footer and page frames shared by every public page and form.
 import { Menu, User, X } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
-import { COMPANY } from './contact';
+import { COMPANY, PLAY_STORE_URL, SOCIAL } from './contact';
 import { Logo, Wrap } from './kit';
 
 /** The server serves these at the root; the dev server only serves them under /app/. */
@@ -66,6 +66,31 @@ export function SiteHeader({ home = false }: { home?: boolean }) {
   );
 }
 
+const ICONS = [
+  { name: 'Instagram', url: SOCIAL.instagram, color: 'bg-[linear-gradient(45deg,#f58529,#dd2a7b,#8134af)]', path: <g fill="none" stroke="currentColor" strokeWidth="2"><rect x="4" y="4" width="16" height="16" rx="5" /><circle cx="12" cy="12" r="3.5" /><path d="M16.8 7.2h.01" strokeLinecap="round" /></g> },
+  { name: 'Facebook', url: SOCIAL.facebook, color: 'bg-[#1877f2]', path: <path d="M13.5 22v-8h2.7l.4-3.2h-3.1V8.8c0-.9.3-1.5 1.6-1.5h1.7V4.4c-.3 0-1.3-.1-2.4-.1-2.4 0-4 1.5-4 4.1v2.4H7.7V14h2.7v8z" /> },
+  { name: 'YouTube', url: SOCIAL.youtube, color: 'bg-[#ff0000]', path: <path d="M10 8.5v7l6-3.5z" /> },
+  { name: 'Google Play', url: PLAY_STORE_URL, color: 'bg-black', path: <><path fill="#00d2ff" d="M6 4.5 13.5 12 6 19.500z" /><path fill="#00f076" d="M6 4.5 16 10l-2.5 2z" /><path fill="#ffc900" d="M16 10l3.5 2-3.500 2-2.500-2z" /><path fill="#ff3a44" d="M13.500 12l2.500 2L6 19.500z" /></> },
+];
+
+/** An icon with no address yet is shown as a picture, not as a link that goes nowhere. */
+function Social() {
+  return (
+    <ul className="flex gap-2">
+      {ICONS.map(({ name, url, color, path }) => {
+        const icon = <span className={`grid size-9 place-items-center rounded-full ${color}`}><svg viewBox="0 0 24 24" fill="currentColor" className="size-5" aria-hidden>{path}</svg></span>;
+        return (
+          <li key={name}>
+            {url
+              ? <a href={url} target="_blank" rel="noreferrer" aria-label={name} className="block rounded-full hover:opacity-80">{icon}</a>
+              : <span role="img" aria-label={name + ' (coming soon)'} title={name + ' (coming soon)'} className="block">{icon}</span>}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 export function SiteFooter() {
   const link = 'inline-flex min-h-11 items-center px-3 text-sm text-white/80 hover:text-white hover:underline';
   return (
@@ -80,6 +105,7 @@ export function SiteFooter() {
           <a href={page('privacy')} className={link}>Privacy Policy</a>
           <a href={page('terms')} className={link}>Terms &amp; Conditions</a>
         </nav>
+        <Social />
         <p className="text-xs text-white/70">© {new Date().getFullYear()} PMC SMART TRACK. All rights reserved.<br />A product of {COMPANY.name}.</p>
       </Wrap>
     </footer>
