@@ -4,7 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 ENV_FILE="${1:-.env.godaddy}"
-EMAIL="pmcyellowpages@gmail.com"
+EMAIL="pmcsmarttrack@gmail.com"
 if grep -q '^PLATFORM_ADMIN_PASSWORD=.' "$ENV_FILE"; then
   echo "A super admin password is already in $ENV_FILE:"; grep '^PLATFORM_ADMIN_' "$ENV_FILE"; exit 0
 fi

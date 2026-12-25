@@ -12,7 +12,7 @@ const DATA = {
       '@type': 'Organization',
       '@id': SITE + '#company',
       name: 'Perfect Media Communication (PMC)',
-      url: 'https://www.pmcyellowpages.com',
+      url: SITE,
       logo: SITE + 'logo-512.png',
       telephone: '+919437404000',
       address: { '@type': 'PostalAddress', addressLocality: 'Rourkela', addressRegion: 'Odisha', addressCountry: 'IN' },
@@ -59,6 +59,6 @@ export function landingPage(html: string): string {
     `<meta name="twitter:image" content="${SITE}logo-512.png">`,
     `<script type="application/ld+json">${JSON.stringify(DATA)}</script>`,
   ].join('');
-  const noscript = `<noscript><h1>PMC SMART TRACK: track, manage, achieve</h1><p>${DESCRIPTION}</p><p>Perfect Media Communication (PMC), Rourkela. <a href="https://www.pmcyellowpages.com">www.pmcyellowpages.com</a>. <a href="/app/">Login</a></p></noscript>`;
+  const noscript = `<noscript><h1>PMC SMART TRACK: track, manage, achieve</h1><p>${DESCRIPTION}</p><p>Perfect Media Communication (PMC), Rourkela. <a href="/about">About Us</a>. <a href="/contact">Contact Us</a>. <a href="/app/">Login</a></p></noscript>`;
   return html.replace(/<title>[^<]*<\/title>/, () => head).replace('<div id="root"></div>', () => '<div id="root"></div>' + noscript);
 }

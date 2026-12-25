@@ -6,6 +6,12 @@
 
 @theme {
   --font-sans: 'Schibsted Grotesk Variable', ui-sans-serif, system-ui, sans-serif;
+  /* Public header and footer, shared with the landing page. */
+  --color-deep: #062a44;
+  --color-sun: #ffc20e;
+  --color-mist: #eef5fd;
+  --color-edge: #d9e4f0;
+  --color-sky: #257de0;
   --color-canvas: var(--canvas);
   --color-surface: var(--surface);
   --color-raised: var(--raised);

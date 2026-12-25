@@ -1,7 +1,7 @@
-import { useEffect, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { COMPANY } from './contact';
 import { useTiers } from './price';
-import { Logo, Wrap } from './kit';
+import { SitePage } from './site';
 
 // Served at /terms. A plain draft of how the product works today; the owner should check it.
 const UPDATED = '25 December 2026';
@@ -19,21 +19,10 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 export function Terms() {
   const tiers = useTiers();
-  useEffect(() => {
-    document.title = 'Terms & Condition | PMC SMART TRACK';
-  }, []);
   return (
-    <>
-      <header className="bg-deep text-white">
-        <Wrap className="flex min-h-18 items-center">
-          <a href="/" className="flex min-h-11 items-center gap-2 text-lg font-semibold"><Logo />PMC SMART TRACK</a>
-        </Wrap>
-      </header>
-      <main className="px-5 py-12">
-        <article className="mx-auto max-w-[70ch]">
-          <h1 className="text-3xl font-semibold">Terms &amp; Condition</h1>
-          <p className="mt-2 text-sm text-ink-2">PMC SMART TRACK Android app and website. Last updated {UPDATED}.</p>
-          <p className="mt-6 leading-relaxed">
+    <SitePage title="Terms & Condition" intro={<>PMC SMART TRACK Android app and website. Last updated {UPDATED}.</>}>
+      <article className="mx-auto max-w-[70ch] px-5">
+          <p className="leading-relaxed">
             PMC SMART TRACK is provided by {COMPANY.name}, Rourkela, Odisha, India. By signing up or using it, your company
             agrees to these terms. The person who signs up confirms that they may agree on the company's behalf.
           </p>
@@ -81,11 +70,9 @@ export function Terms() {
               {COMPANY.name}<br />
               Phone: <a className={link} href={'tel:+91' + COMPANY.phone}>{COMPANY.phone}</a><br />
               Email: <a className={link} href={'mailto:' + COMPANY.email}>{COMPANY.email}</a><br />
-              Website: <a className={link} href={'https://' + COMPANY.website}>{COMPANY.website}</a>
             </p>
           </Section>
-        </article>
-      </main>
-    </>
+      </article>
+    </SitePage>
   );
 }

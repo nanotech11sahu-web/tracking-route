@@ -8,6 +8,7 @@ import { z } from 'zod';
 import { ApiError } from '@/lib/api';
 import { Button, Field, Input } from '@/components/ui';
 import { useAuth } from '@/stores/auth';
+import { FormPage } from '@/landing/site';
 
 const schema = z.object({
   email: z.string().trim().email('Enter the email you use for the dashboard'),
@@ -37,7 +38,7 @@ export function LoginPage() {
   });
 
   return (
-    <div className="relative grid min-h-full place-items-center overflow-hidden px-4 py-10">
+    <FormPage>
       <svg className="pointer-events-none absolute inset-0 h-full w-full text-line-strong" aria-hidden preserveAspectRatio="xMidYMid slice" viewBox="0 0 800 600">
         <motion.path d="M-20 480 C 120 420, 160 300, 300 320 S 520 420, 600 260 S 760 120, 840 160" fill="none" stroke="currentColor" strokeWidth="2" strokeDasharray="6 10" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 1.6, ease: [0.16, 1, 0.3, 1] }} />
         <motion.circle r="7" fill="var(--moving)" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.4, duration: 0.3 }} cx="600" cy="260" />
@@ -49,13 +50,14 @@ export function LoginPage() {
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
-        className="panel relative w-full max-w-sm space-y-5 p-8"
+        className="panel relative grid w-full max-w-3xl items-center gap-8 p-6 md:grid-cols-2 md:p-8"
       >
         <div>
           <img src={logoUrl} alt="PMC SMART TRACK logo" width="96" height="96" className="mb-4 size-24" />
           <h1 className="text-2xl font-semibold tracking-tight">Sign in to PMC SMART TRACK</h1>
           <p className="mt-1 text-sm text-ink-2">See where your field team is, right now.</p>
         </div>
+        <div className="space-y-4">
         <Field label="Email" htmlFor="email" error={f.formState.errors.email?.message}>
           <Input id="email" type="email" autoComplete="username" autoFocus aria-invalid={!!f.formState.errors.email} {...f.register('email')} />
         </Field>
@@ -74,7 +76,8 @@ export function LoginPage() {
         <p className="text-center text-sm text-ink-2">
           New here? <Link to="/signup" className="font-medium text-accent hover:underline">Start your 3-day free trial</Link>
         </p>
+        </div>
       </motion.form>
-    </div>
+    </FormPage>
   );
 }

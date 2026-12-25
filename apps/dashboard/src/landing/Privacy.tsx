@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { COMPANY } from './contact';
-import { Logo, Wrap } from './kit';
+import { SitePage } from './site';
 
 // Served at /privacy. Google Play links here, so keep it true to what the app and server actually do.
 const UPDATED = '25 December 2026';
@@ -22,17 +22,9 @@ export function Privacy() {
     if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
   }, []);
   return (
-    <>
-      <header className="bg-deep text-white">
-        <Wrap className="flex min-h-18 items-center">
-          <a href="/" className="flex min-h-11 items-center gap-2 text-lg font-semibold"><Logo />PMC SMART TRACK</a>
-        </Wrap>
-      </header>
-      <main className="px-5 py-12">
-        <article className="mx-auto max-w-[70ch]">
-          <h1 className="text-3xl font-semibold">Privacy policy</h1>
-          <p className="mt-2 text-sm text-ink-2">PMC SMART TRACK Android app and website. Last updated {UPDATED}.</p>
-          <p className="mt-6 leading-relaxed">
+    <SitePage title="Privacy Policy" intro={<>PMC SMART TRACK Android app and website. Last updated {UPDATED}.</>}>
+      <article className="mx-auto max-w-[70ch] px-5">
+          <p className="leading-relaxed">
             PMC SMART TRACK is made by {COMPANY.name}, Rourkela, Odisha, India. Companies use it to record the attendance,
             route and client visits of their own field employees during work. A company signs up on this website or is set up by
             us, and its admins create the accounts of its employees. If you are an employee, your employer creates your account
@@ -102,15 +94,13 @@ export function Privacy() {
               {COMPANY.name}<br />
               Phone: <a className={link} href={'tel:+91' + COMPANY.phone}>{COMPANY.phone}</a><br />
               Email: <a className={link} href={'mailto:' + COMPANY.email}>{COMPANY.email}</a><br />
-              Website: <a className={link} href={'https://' + COMPANY.website}>{COMPANY.website}</a>
             </p>
           </Section>
 
           <Section title="Changes">
             <p>If this policy changes, the new version will appear on this page with a new date.</p>
           </Section>
-        </article>
-      </main>
-    </>
+      </article>
+    </SitePage>
   );
 }

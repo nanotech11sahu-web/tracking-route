@@ -8,6 +8,7 @@ import { ApiError } from '@/lib/api';
 import { useAuth } from '@/stores/auth';
 import logoUrl from '../assets/logo.png';
 import { mobile } from '@/landing/contact';
+import { FormPage, page } from '@/landing/site';
 
 // Mirrors the server: apps/api/src/tenancy/signup.ts and packages/shared/src/validation.ts.
 const schema = z
@@ -43,29 +44,31 @@ export function SignupPage() {
   const doc = (href: string, text: string) => <a href={href} target="_blank" rel="noreferrer" className="font-medium text-accent underline">{text}</a>;
 
   return (
-    <div className="grid min-h-full place-items-center overflow-y-auto px-4 py-10">
-      <form onSubmit={submit} noValidate className="panel w-full max-w-sm space-y-4 p-8">
-        <div>
-          <img src={logoUrl} alt="PMC SMART TRACK logo" width="64" height="64" className="mb-4 size-16" />
+    <FormPage>
+      <form onSubmit={submit} noValidate className="panel grid w-full max-w-4xl gap-x-5 gap-y-4 p-6 md:grid-cols-2 md:p-8">
+        <div className="flex items-center gap-4 md:col-span-2">
+          <img src={logoUrl} alt="PMC SMART TRACK logo" width="64" height="64" className="size-16 shrink-0" />
+          <div>
           <h1 className="text-2xl font-semibold tracking-tight">Start your 3-day free trial</h1>
           <p className="mt-1 text-sm text-ink-2">Create your company's PMC SMART TRACK account.</p>
+          </div>
         </div>
         <Field label="Company name" htmlFor="companyName" error={err.companyName?.message}><Input autoComplete="organization" autoFocus {...reg('companyName')} /></Field>
         <Field label="Your name" htmlFor="name" error={err.name?.message}><Input autoComplete="name" {...reg('name')} /></Field>
         <Field label="Email" htmlFor="email" error={err.email?.message}><Input type="email" autoComplete="email" {...reg('email')} /></Field>
         <Field label="Mobile number" htmlFor="phone" error={err.phone?.message}><Input type="tel" inputMode="tel" autoComplete="tel-national" {...reg('phone')} /></Field>
         <Field label="Password" htmlFor="password" error={err.password?.message} hint="8 or more characters with a letter and a digit"><Input type="password" autoComplete="new-password" {...reg('password')} /></Field>
-        <div>
+        <div className="self-center">
           <label className="flex items-start gap-2 text-sm text-ink-2">
             <input type="checkbox" required aria-invalid={!!err.agree} className="mt-0.5 size-4 shrink-0 accent-[var(--accent)]" {...f.register('agree')} />
-            <span>I agree to the {doc('/terms', 'Terms & Condition')} and {doc('/privacy', 'Privacy Policy')}.</span>
+            <span>I agree to the {doc(page('terms'), 'Terms & Condition')} and {doc(page('privacy'), 'Privacy Policy')}.</span>
           </label>
           {err.agree && <p role="alert" className="mt-1 text-xs text-crit">{err.agree.message}</p>}
         </div>
-        {error && <p role="alert" className="rounded-md bg-[color-mix(in_srgb,var(--crit)_10%,transparent)] px-3 py-2 text-sm text-crit">{error}</p>}
-        <Button type="submit" variant="primary" className="w-full" busy={f.formState.isSubmitting}>Start free trial</Button>
-        <p className="text-center text-sm text-ink-2">Already have an account? <Link to="/login" className="font-medium text-accent hover:underline">Sign in</Link></p>
+        {error && <p role="alert" className="md:col-span-2 rounded-md bg-[color-mix(in_srgb,var(--crit)_10%,transparent)] px-3 py-2 text-sm text-crit">{error}</p>}
+        <Button type="submit" variant="primary" className="w-full md:col-span-2" busy={f.formState.isSubmitting}>Start free trial</Button>
+        <p className="text-center text-sm text-ink-2 md:col-span-2">Already have an account? <Link to="/login" className="font-medium text-accent hover:underline">Sign in</Link></p>
       </form>
-    </div>
+    </FormPage>
   );
 }

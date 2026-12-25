@@ -1,8 +1,8 @@
 import {
-  ArrowRight, CalendarCheck, ChartColumn, Check, Clock, FileText, Handshake, Headset, LogIn, MapPin, Menu, Plus, Rocket,
-  ShieldCheck, Store, Trophy, User, Users, Route, X,
+  ArrowRight, CalendarCheck, ChartColumn, Check, Clock, FileText, Handshake, Headset, LogIn, MapPin, Plus, Rocket,
+  ShieldCheck, Store, Trophy, Users, Route,
 } from 'lucide-react';
-import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
 import appPhone from '../assets/landing/app-phone.webp';
 import heroImg from '../assets/landing/hero.webp';
 import factory from '../assets/landing/ind-factory.webp';
@@ -20,80 +20,22 @@ import featPie from '../assets/landing/feat-pie.webp';
 import stepChart from '../assets/landing/step-chart.webp';
 import stepLaptop from '../assets/landing/step-laptop.webp';
 import stepPhone from '../assets/landing/step-phone.webp';
-import { COMPANY, PLAY_STORE_URL } from './contact';
+import { PLAY_STORE_URL } from './contact';
 import { useTiers } from './price';
-import { Enquiry } from './Enquiry';
 import { FAQ, TOP_FAQ } from './faq';
-import { Logo, Wrap } from './kit';
+import { Wrap } from './kit';
+import { page, SiteFooter, SiteHeader } from './site';
 
 // The sample graphs load only when asked for.
 const Reports = lazy(() => import('./Reports'));
-
-const NAV = [['home', 'Home'], ['features', 'Features'], ['how', 'How It Works'], ['industries', 'Industries'], ['reports', 'Reports'], ['pricing', 'Pricing'], ['faq', 'FAQ']];
 
 const btn = 'inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-4 text-[15px] font-semibold whitespace-nowrap transition-transform duration-150 hover:-translate-y-0.5';
 const sunBtn = `${btn} bg-sun text-deep`;
 const SIGNUP = '/app/signup';
 const h2 = 'text-[clamp(1.5rem,2.6vw,2rem)] leading-tight font-bold tracking-tight text-balance';
 
-type Start = { onStart: () => void };
-
-function Header() {
-  const [open, setOpen] = useState(false);
-  const [active, setActive] = useState('home');
-
-  useEffect(() => {
-    const onScroll = () => {
-      // Sections side by side share a top; the first of them wins.
-      let found = 'home';
-      let best = -Infinity;
-      for (const [id] of NAV) {
-        const top = document.getElementById(id)?.getBoundingClientRect().top ?? Infinity;
-        if (top < window.innerHeight * 0.4 && top > best + 1) [found, best] = [id, top];
-      }
-      setActive(found);
-    };
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('keydown', onKey);
-    return () => { window.removeEventListener('scroll', onScroll); window.removeEventListener('keydown', onKey); };
-  }, []);
-
-  return (
-    <header className="sticky top-0 z-30 bg-deep text-white">
-      <Wrap className="flex min-h-18 items-center justify-between gap-3">
-        <a href="#home" className="flex min-h-11 items-center gap-2.5 whitespace-nowrap">
-          <Logo />
-          <span>
-            <span className="block text-lg leading-5 font-extrabold text-sun sm:text-2xl sm:leading-6">PMC</span>
-            <span className="block text-[11px] font-bold tracking-wide sm:text-sm">SMART TRACK</span>
-          </span>
-          <span className="hidden border-l border-white/25 pl-3 text-sm font-bold text-sun xl:block">Track. Manage. Achieve.
-          </span>
-        </a>
-        <nav aria-label="Main" className="hidden items-center lg:flex">
-          {NAV.map(([id, label]) => (
-            <a key={id} href={'#' + id} aria-current={active === id ? 'true' : undefined} className={`inline-flex min-h-10 items-center rounded-lg px-3 text-sm font-medium whitespace-nowrap ${active === id ? 'bg-sun text-deep' : 'text-white hover:bg-white/10'}`}>{label}</a>
-          ))}
-        </nav>
-        <div className="flex items-center gap-2">
-          <a href="/app/" className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-white px-4 font-semibold text-deep hover:bg-mist"><User className="size-4" />Login</a>
-          <button type="button" aria-expanded={open} aria-label={open ? 'Close menu' : 'Open menu'} onClick={() => setOpen((v) => !v)} className="grid size-11 place-items-center rounded-lg border border-white/25 lg:hidden">
-            {open ? <X className="size-5" /> : <Menu className="size-5" />}
-          </button>
-        </div>
-      </Wrap>
-      {open && (
-        <nav aria-label="Main" className="absolute inset-x-0 top-full grid border-t border-white/10 bg-deep px-4 pb-4 lg:hidden">
-          {NAV.map(([id, label]) => <a key={id} href={'#' + id} onClick={() => setOpen(false)} className="flex min-h-12 items-center border-b border-white/10 font-medium">{label}</a>)}
-        </nav>
-      )}
-    </header>
-  );
-}
-
-/** Links to Google Play once the listing is live; until then it opens the contact box. */
-function PlayBadge({ onStart }: Start) {
+/** Links to Google Play once the listing is live; until then it opens the contact page. */
+function PlayBadge() {
   const cls = 'inline-flex min-h-13 shrink-0 items-center gap-2.5 whitespace-nowrap rounded-lg border border-white/30 bg-black px-4 text-left text-white';
   const body = (
     <>
@@ -109,10 +51,10 @@ function PlayBadge({ onStart }: Start) {
   );
   return PLAY_STORE_URL
     ? <a href={PLAY_STORE_URL} target="_blank" rel="noreferrer" className={cls}>{body}</a>
-    : <button type="button" onClick={onStart} className={cls}>{body}</button>;
+    : <a href={page('contact')} className={cls}>{body}</a>;
 }
 
-function Hero({ onStart }: Start) {
+function Hero() {
   return (
     <section id="home" className="overflow-hidden bg-[linear-gradient(180deg,#d6ecfb,#f4faff)]">
       <Wrap className="grid items-center gap-5 pt-7 lg:grid-cols-[0.8fr_1.2fr] lg:pt-0">
@@ -127,7 +69,7 @@ function Hero({ onStart }: Start) {
             <a href="/app/" className={`${btn} rounded-full bg-deep text-white`}><LogIn className="size-5" />Login to Dashboard</a>
           </div>
           <div className="mt-4 flex flex-wrap items-center gap-3">
-            <PlayBadge onStart={onStart} />
+            <PlayBadge />
             <p className="text-sm font-medium">Available on Web Dashboard &amp; Android App</p>
           </div>
         </div>
@@ -324,7 +266,7 @@ function Faq() {
   );
 }
 
-function AppPricingFaq({ onStart }: Start) {
+function AppPricingFaq() {
   const tiers = useTiers();
   return (
     <section className="py-4">
@@ -333,7 +275,7 @@ function AppPricingFaq({ onStart }: Start) {
           <div className="flex flex-col items-start">
             <h2 className="text-lg leading-snug font-bold">Your Field Team, Connected on the Go.</h2>
             <p className="mt-2 mb-4 text-sm text-ink-2">{PLAY_STORE_URL ? 'Download the PMC Smart Track app from Google Play Store.' : 'The PMC Smart Track Android app is coming to Google Play.'}</p>
-            <PlayBadge onStart={onStart} />
+            <PlayBadge />
           </div>
           <img src={appPhone} width="176" height="298" alt="" loading="lazy" className="ml-auto h-auto w-20 shrink-0 self-end mix-blend-multiply" />
         </div>
@@ -381,45 +323,26 @@ function Closing() {
   );
 }
 
-function Footer({ onStart }: Start) {
-  const link = 'inline-flex min-h-11 items-center px-3 text-sm text-white/80 hover:text-white hover:underline';
-  return (
-    <footer className="border-t border-white/10 bg-deep py-6 text-white">
-      <Wrap className="flex flex-wrap items-center justify-between gap-4">
-        <p className="flex items-center gap-2.5 text-lg font-bold"><Logo />PMC SMART TRACK</p>
-        <nav aria-label="Footer" className="flex flex-wrap items-center">
-          <a href={'https://' + COMPANY.website} target="_blank" rel="noreferrer" className={link}>About Us</a>
-          <button type="button" onClick={onStart} className={link}>Contact Us</button>
-          <a href="#features" className={link}>Features</a>
-          <a href="#pricing" className={link}>Pricing</a>
-          <a href="/privacy" className={link}>Privacy Policy</a>
-          <a href="/terms" className={link}>Terms &amp; Conditions</a>
-        </nav>
-        <p className="text-xs text-white/70">© {new Date().getFullYear()} PMC SMART TRACK. All rights reserved.<br />A product of {COMPANY.name}.</p>
-      </Wrap>
-    </footer>
-  );
-}
-
 export function Landing() {
-  const contact = useRef<HTMLDialogElement>(null);
-  const onStart = () => contact.current?.showModal();
+  // The page renders after load, so the browser cannot jump to "/#pricing" by itself.
+  useEffect(() => {
+    if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+  }, []);
   return (
     <>
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-white focus:p-3">Skip to content</a>
-      <Header />
+      <SiteHeader home />
       <main id="main">
-        <Hero onStart={onStart} />
+        <Hero />
         <Strip />
         <Features />
         <Steps />
         <Industries />
         <Insights />
-        <AppPricingFaq onStart={onStart} />
+        <AppPricingFaq />
         <Closing />
       </main>
-      <Footer onStart={onStart} />
-      <Enquiry dialog={contact} />
+      <SiteFooter />
     </>
   );
 }

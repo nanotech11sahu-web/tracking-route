@@ -35,6 +35,6 @@ export const FAQ: Array<[string, string]> = [
   ["Can PMC SMART TRACK be customized for my business?", "Businesses with specific employee tracking, attendance and field management requirements can contact the PMC team to discuss customization and implementation possibilities."],
   ["How can I get a demo of PMC SMART TRACK?", "You can contact the PMC team to request a product demonstration and understand how PMC SMART TRACK can support your business operations."],
   ["What makes PMC SMART TRACK useful for businesses?", "PMC SMART TRACK brings employee attendance, GPS-based field tracking and client visit management together to help businesses improve workforce visibility, maintain activity records and manage field operations more effectively."],
-  ["How can I contact PMC SMART TRACK?", "For product information, demonstrations, business enquiries and subscriptions, contact Perfect Media Communication (PMC): 9437404000, pmcyellowpages@gmail.com, www.pmcyellowpages.com."],
+  ["How can I contact PMC SMART TRACK?", "For product information, demonstrations, business enquiries and subscriptions, contact Perfect Media Communication (PMC): 9437404000, pmcsmarttrack@gmail.com."],
   ["Can I see daily visit reports?", "Yes. The dashboard shows each employee's visits with time, photo and result, and you can download reports in CSV or Excel."],
 ];

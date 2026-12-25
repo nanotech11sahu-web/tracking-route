@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { Badge, Button, Confirm, Drawer, ErrorState, Field, Input, Segmented } from '@/components/ui';
+import { FormPage } from '@/landing/site';
 import logoUrl from '../assets/logo.png';
 import { call, login, logout, onPlatformSignOut, refresh } from './api';
 
@@ -57,16 +58,18 @@ function Form({ onSubmit, button, children }: { onSubmit: (v: Record<string, str
 
 function SignIn({ onDone }: { onDone: () => void }) {
   return (
-    <main className="grid min-h-full place-items-center px-4">
-      <div className="panel w-full max-w-sm space-y-4 p-8">
-        <img src={logoUrl} alt="" width="64" height="64" className="size-16" />
-        <h1 className="text-2xl font-semibold tracking-tight">Platform admin</h1>
+    <FormPage>
+      <div className="panel grid w-full max-w-3xl items-center gap-8 p-6 md:grid-cols-2 md:p-8">
+        <div className="space-y-4">
+          <img src={logoUrl} alt="" width="96" height="96" className="size-24" />
+          <h1 className="text-2xl font-semibold tracking-tight">Platform admin</h1>
+        </div>
         <Form button="Sign in" onSubmit={(v) => login(v.email, v.password).then(onDone)}>
           <Field label="Email" htmlFor="email"><Input id="email" name="email" type="email" required autoComplete="username" autoFocus /></Field>
           <Field label="Password" htmlFor="password"><Input id="password" name="password" type="password" required maxLength={64} autoComplete="current-password" /></Field>
         </Form>
       </div>
-    </main>
+    </FormPage>
   );
 }
 

@@ -63,7 +63,7 @@ export async function createApp(env: Env = loadEnv()) {
       // "/" shows the public landing page; its Login button leads to the dashboard at /app/.
       if ((req.method === 'GET' || req.method === 'HEAD') && (req.path === '/' || req.path === '/index.html') && fs.existsSync(spa)) return res.type('html').send(landingHtml());
       if ((req.method === 'GET' || req.method === 'HEAD') && req.path === '/privacy' && fs.existsSync(spa)) return res.type('html').send(privacyHtml());
-      if ((req.method === 'GET' || req.method === 'HEAD') && req.path === '/terms' && fs.existsSync(spa)) return res.sendFile(spa);
+      if ((req.method === 'GET' || req.method === 'HEAD') && ['/terms', '/about', '/contact'].includes(req.path) && fs.existsSync(spa)) return res.sendFile(spa);
       next();
     });
     app.useStaticAssets(publicDir, { index: 'index.html', maxAge: env.NODE_ENV === 'production' ? '1h' : 0 });
