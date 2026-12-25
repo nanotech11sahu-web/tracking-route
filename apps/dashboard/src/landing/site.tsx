@@ -8,7 +8,7 @@ import { Logo, Wrap } from './kit';
 export const page = (name: 'about' | 'contact' | 'privacy' | 'terms') => (import.meta.env.DEV ? '/app/' : '/') + name;
 const HOME = import.meta.env.DEV ? '/app/welcome' : '/';
 
-const NAV = [['home', 'Home'], ['features', 'Features'], ['how', 'How It Works'], ['industries', 'Industries'], ['reports', 'Reports'], ['pricing', 'Pricing'], ['faq', 'FAQ']];
+const NAV = [['home', 'Home'], ['features', 'Features'], ['how', 'How It Works'], ['reports', 'Reports'], ['pricing', 'Pricing'], ['faq', 'FAQ']];
 
 /** On the home page the menu scrolls and follows the reader; elsewhere it leads back to the home page. */
 export function SiteHeader({ home = false }: { home?: boolean }) {
