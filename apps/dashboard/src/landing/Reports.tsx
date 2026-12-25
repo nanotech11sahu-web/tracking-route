@@ -125,7 +125,7 @@ export default function Reports() {
     ['Km per person', sum(d.km) / d.team, ' km'],
   ];
   return (
-    <section id="reports" className="bg-mist py-16 md:py-24">
+    <section className="bg-mist py-16 md:py-24">
       <Wrap>
         <Heading title="Reports you can read in a glance" sub="Nine report pages in the dashboard. Try four of them here: change the report or the team and the graphs follow." />
         <Reveal className="mt-10">

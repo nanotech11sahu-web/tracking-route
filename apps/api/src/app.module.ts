@@ -32,6 +32,8 @@ import { AlertNotifierModule } from './notifications/alert-notifier';
 import { ClientsModule } from './clients/clients';
 import { BusinessesModule } from './businesses/businesses';
 import { GeofencesModule } from './geofences/geofences';
+import { SignupModule } from './tenancy/signup';
+import { PlatformModule } from './tenancy/platform';
 import { EnvelopeInterceptor, ErrorFilter } from './common/http';
 import type { AuthedRequest } from './auth/auth.types';
 
@@ -82,6 +84,8 @@ export function buildAppModule(env: Env = loadEnv()) {
       TrackingModule,
       HealthModule,
       DiagnosticsModule,
+      SignupModule,
+      PlatformModule,
     ],
     controllers: [SettingsController],
     providers: [

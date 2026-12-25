@@ -24,6 +24,7 @@ export interface EmployeePrincipal extends AuthPrincipal {
 export interface AuthedRequest extends Request {
   auth?: AuthPrincipal;
   requestTimeSkewMs?: number;
+  platformAdminId?: number;
 }
 
 export interface JwtClaims {
@@ -37,3 +38,4 @@ export interface JwtClaims {
 
 export const AUD_DASHBOARD = 'fieldtrack-dashboard';
 export const AUD_MOBILE = 'fieldtrack-mobile';
+export const AUD_PLATFORM = 'fieldtrack-platform';

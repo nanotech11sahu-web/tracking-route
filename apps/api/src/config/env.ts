@@ -33,6 +33,10 @@ export const envSchema = z
     COMPANY_NAME: z.string().default('PMC SMART TRACK Demo Co'),
     SEED_DEMO: bool(false),
     TEST_KEY: z.string().default(''),
+    /** The one platform super admin, created on first start when both are set and none exists yet. */
+    PLATFORM_ADMIN_EMAIL: z.string().email().or(z.literal('')).default(''),
+    PLATFORM_ADMIN_PASSWORD: z.string().default(''),
+    SIGNUP_LIMIT_PER_HOUR: z.coerce.number().int().min(1).default(5),
     CRON_SECRET: z.string().default(''),
     CORS_ORIGIN: z.string().default(''),
     FIREBASE_SERVICE_ACCOUNT_B64: z.string().default(''),

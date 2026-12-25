@@ -5,6 +5,7 @@ import { Type } from 'class-transformer';
 import { LIMITS } from '@fieldtrack/shared';
 import { DbService } from '../db/db.service';
 import { AppError } from '../common/errors';
+import { CompanyAccessService, loginCodeFor } from '../tenancy/company-access.service';
 import { boundingBox, haversine } from '../common/geo';
 import { iso, parseDateRange } from '../common/time';
 import { Auth, Meta, Mobile, ReqMeta } from '../auth/decorators';
@@ -45,6 +46,7 @@ export class MobileController {
     private readonly settings: SettingsService,
     private readonly attendance: AttendanceService,
     private readonly ingest: IngestionService,
+    private readonly companies: CompanyAccessService,
   ) {}
 
   @Get('me')
@@ -58,7 +60,7 @@ export class MobileController {
     const consent = await this.db.one<{ accepted_at: Date }>('SELECT accepted_at FROM consents WHERE company_id = ? AND employee_id = ? AND version = ?', [who.companyId, who.id, cfg.consentVersion]);
     const open = await this.db.one<{ id: number }>("SELECT id FROM work_sessions WHERE company_id = ? AND employee_id = ? AND status = 'OPEN'", [who.companyId, who.id]);
     return {
-      id: String(e.id), employeeCode: e.employee_code, name: e.name, phone: e.phone, email: e.email, team: e.team, managerName: e.manager_name,
+      id: String(e.id), employeeCode: loginCodeFor((await this.companies.get(who.companyId))?.loginCode ?? null, e.employee_code), name: e.name, phone: e.phone, email: e.email, team: e.team, managerName: e.manager_name,
       shiftStart: e.shift_start ?? cfg.shiftStart, shiftEnd: e.shift_end ?? cfg.shiftEnd, workDays: e.work_days,
       consentVersion: cfg.consentVersion, consentAccepted: !!consent, consentAcceptedAt: iso(consent?.accepted_at),
       openSessionId: open ? String(open.id) : null,

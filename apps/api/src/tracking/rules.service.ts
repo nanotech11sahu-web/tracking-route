@@ -11,6 +11,7 @@ import { Migrator } from '../db/migrator';
 import { AttendanceService } from '../attendance/attendance.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { SessionProcessor } from './session-processor.service';
+import { CompanyAccessService } from '../tenancy/company-access.service';
 
 const AUTO_CLOSE_GRACE_MIN = 15;
 const STALE_SESSION_HOURS = 20;
@@ -28,6 +29,7 @@ export class RulesService implements OnModuleInit {
     private readonly attendance: AttendanceService,
     private readonly push: NotificationsService,
     private readonly processor: SessionProcessor,
+    private readonly access: CompanyAccessService,
   ) {}
 
   onModuleInit() {
@@ -46,6 +48,7 @@ export class RulesService implements OnModuleInit {
   async alertRules() {
     let raised = 0;
     for (const companyId of await this.companies()) {
+      if (!(await this.access.allowed(companyId))) continue;
       const cfg = await this.settings.get(companyId);
       const open = await this.db.q<{ id: number; employee_id: number; punch_in_at: Date; punch_in_received_at: Date; last_point_at: Date | null; last_seen_at: Date | null }>(
         `SELECT s.id, s.employee_id, s.punch_in_at, s.punch_in_received_at, s.last_point_at, d.last_seen_at FROM work_sessions s
@@ -134,7 +137,9 @@ export class RulesService implements OnModuleInit {
       }
       if (old.length) out.push(`company ${companyId}: removed selfies of ${old.length} sessions`);
     }
-    const months = Math.max(...(await Promise.all((await this.companies()).map(async (c) => (await this.settings.get(c)).retentionMonths))), 1);
+    // Partitions hold every company's points, so the longest retention of all of them counts, paused ones included.
+    const all = (await this.db.q<{ id: number }>('SELECT id FROM companies WHERE deleted_at IS NULL')).map((r) => Number(r.id));
+    const months = Math.max(...(await Promise.all(all.map(async (c) => (await this.settings.get(c)).retentionMonths))), 1);
     out.push(...(await new Migrator(this.db).dropPartitionsOlderThan(months)).map((p) => 'dropped ' + p));
     return out;
   }

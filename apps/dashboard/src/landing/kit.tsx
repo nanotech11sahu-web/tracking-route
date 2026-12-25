@@ -3,7 +3,6 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import logoUrl from '../assets/logo.png';
 
 export const EASE = [0.16, 1, 0.3, 1] as const;
-export const rupees = (n: number) => '₹' + Math.round(n).toLocaleString('en-IN');
 
 export function Wrap({ children, className = '' }: { children: ReactNode; className?: string }) {
   return <div className={`mx-auto w-full max-w-[1200px] px-4 md:px-6 ${className}`}>{children}</div>;

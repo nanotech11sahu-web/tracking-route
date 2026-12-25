@@ -3,6 +3,7 @@ import { AppShell } from '@/components/layout/AppShell';
 import { ErrorState } from '@/components/ui';
 import { useAuth } from '@/stores/auth';
 import { LoginPage } from '@/pages/Login';
+import { SignupPage } from '@/pages/Signup';
 
 const root = createRootRoute({ component: Outlet });
 
@@ -10,6 +11,15 @@ const login = createRoute({
   getParentRoute: () => root,
   path: '/login',
   component: LoginPage,
+  beforeLoad: () => {
+    if (useAuth.getState().me) throw redirect({ to: '/' });
+  },
+});
+
+const signup = createRoute({
+  getParentRoute: () => root,
+  path: '/signup',
+  component: SignupPage,
   beforeLoad: () => {
     if (useAuth.getState().me) throw redirect({ to: '/' });
   },
@@ -48,7 +58,7 @@ const routes = [
   page('/app-versions', () => import('@/pages/AppVersions'), 'AppVersionsPage'),
 ] as const;
 
-const tree = root.addChildren([login, shell.addChildren([...routes])]);
+const tree = root.addChildren([login, signup, shell.addChildren([...routes])]);
 
 export const router = createRouter({ routeTree: tree, basepath: '/app', defaultPreload: 'intent', scrollRestoration: true });
 

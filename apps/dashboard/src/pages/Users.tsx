@@ -4,15 +4,15 @@ import { ShieldCheck, UserPlus, Users as UsersIcon } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { api, ApiError } from '@/lib/api';
-import { ago, humanize, initials } from '@/lib/format';
+import { ago, initials, roleLabel } from '@/lib/format';
 import type { Role, User } from '@/lib/types';
 import { useAuth } from '@/stores/auth';
 import { DataTable } from '@/components/DataTable';
 import { Badge, Button, Drawer, Empty, Field, Input, Page, PageHeader, Segmented, Select, Switch } from '@/components/ui';
 
 const ROLE_HELP: Record<Role, string> = {
-  SUPER_ADMIN: 'Everything, including other admins.',
-  ADMIN: 'Everything except managing super admins.',
+  SUPER_ADMIN: 'Everything, including other owners and admins.',
+  ADMIN: 'Everything except managing owners.',
   MANAGER: 'Sees and acts on their own team only.',
 };
 
@@ -43,7 +43,7 @@ export function UsersPage() {
         </div>
       ),
     },
-    { accessorKey: 'role', header: 'Role', cell: ({ getValue }) => <Badge tone={getValue() === 'MANAGER' ? 'neutral' : 'accent'}>{humanize(getValue() as string)}</Badge> },
+    { accessorKey: 'role', header: 'Role', cell: ({ getValue }) => <Badge tone={getValue() === 'MANAGER' ? 'neutral' : 'accent'}>{roleLabel(getValue() as string)}</Badge> },
     { accessorKey: 'mfaEnabled', header: '2-step', cell: ({ getValue }) => (getValue() ? <span className="inline-flex items-center gap-1 text-sm"><ShieldCheck className="size-4 text-moving" />On</span> : <span className="text-ink-3">Off</span>) },
     { accessorKey: 'lastLoginAt', header: 'Last sign-in', cell: ({ getValue }) => (getValue() ? ago(getValue() as string) : 'Never') },
     {
@@ -60,7 +60,7 @@ export function UsersPage() {
     <Page>
       <PageHeader title="Users" description="People who sign in to this dashboard. Field staff are managed under Employees." actions={<Button variant="primary" onClick={() => setEdit('new')}><UserPlus className="size-4" />Add user</Button>} />
       <DataTable data={data} columns={columns} loading={q.isLoading} onRowClick={(u) => setEdit(u)} getRowId={(u) => u.id} rowClass={(u) => (u.status === 'DISABLED' ? 'opacity-60' : undefined)}
-        toolbar={<Segmented label="Role" value={role} onChange={setRole} options={[{ value: 'all', label: 'All', count: all.length }, { value: 'SUPER_ADMIN', label: 'Super admins' }, { value: 'ADMIN', label: 'Admins' }, { value: 'MANAGER', label: 'Managers' }]} />}
+        toolbar={<Segmented label="Role" value={role} onChange={setRole} options={[{ value: 'all', label: 'All', count: all.length }, { value: 'SUPER_ADMIN', label: 'Owners' }, { value: 'ADMIN', label: 'Admins' }, { value: 'MANAGER', label: 'Managers' }]} />}
         empty={<Empty icon={UsersIcon} title="No users with this role" body="Add a user or pick another role." />} footer={<span>{data.length} users</span>} />
       <UserDrawer key={edit === 'new' ? 'new' : edit?.id ?? 'none'} user={edit} onClose={() => setEdit(null)} />
     </Page>
@@ -105,7 +105,7 @@ function UserDrawer({ user, onClose }: { user: User | 'new' | null; onClose: () 
         <Field label="Email" htmlFor="u-email" error={errors.email} hint={creating ? undefined : 'Email cannot be changed.'}><Input id="u-email" type="email" value={f.email} disabled={!creating} onChange={(e) => set('email', e.target.value)} aria-invalid={!!errors.email} /></Field>
         <Field label="Role" htmlFor="u-role" hint={self ? 'You cannot change your own role.' : ROLE_HELP[f.role]}>
           <Select id="u-role" value={f.role} disabled={self} onChange={(e) => set('role', e.target.value as Role)}>
-            {me?.role === 'SUPER_ADMIN' && <option value="SUPER_ADMIN">Super admin</option>}
+            {me?.role === 'SUPER_ADMIN' && <option value="SUPER_ADMIN">Owner</option>}
             <option value="ADMIN">Admin</option><option value="MANAGER">Manager</option>
           </Select>
         </Field>

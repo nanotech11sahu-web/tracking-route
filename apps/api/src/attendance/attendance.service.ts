@@ -179,8 +179,8 @@ export class AttendanceService {
     const closedAt = await this.db.one<{ punch_out_at: Date | null }>('SELECT punch_out_at FROM work_sessions WHERE id = ?', [sessionId]);
     await this.visits.autoClose(companyId, employeeId, closedAt?.punch_out_at ? new Date(closedAt.punch_out_at) : new Date()).catch((e: Error) => this.log.warn('Closing open visits failed: ' + e.message));
     await this.processor.processNow(sessionId).catch((e: Error) => this.log.warn('Final processing failed: ' + e.message));
-    const openKeys = (await this.alerts.openKeys(companyId, 'NO_SIGNAL:' + sessionId)).concat(await this.alerts.openKeys(companyId, 'GPS_OFF:' + sessionId));
-    await this.alerts.resolveByKeys(companyId, openKeys, 'Session closed');
+    const own = (prefix: string) => this.alerts.openKeys(companyId, prefix).then((keys) => keys.filter((k) => k === prefix || k.startsWith(prefix + ':')));
+    await this.alerts.resolveByKeys(companyId, [...(await own('NO_SIGNAL:' + sessionId)), ...(await own('GPS_OFF:' + sessionId))], 'Session closed');
     const state = await this.live.patch(companyId, employeeId, { status: 'OFF_DUTY', sessionId: null, speedMps: null });
     this.hub.emit(companyId, employeeId, 'employee.status', { employeeId: String(employeeId), status: 'OFF_DUTY', since: state.since });
   }

@@ -60,7 +60,7 @@ export class IngestionService {
   }
 
   async locations(who: EmployeePrincipal, dto: LocationBatchDto, skewMs?: number): Promise<BatchResult> {
-    await this.limiter.enforce('batch:dev:' + who.deviceId, this.env.BATCH_LIMIT_PER_MIN, 60);
+    await this.limiter.enforce('batch:emp:' + who.id, this.env.BATCH_LIMIT_PER_MIN, 60);
     const sessionId = Number(dto.sessionId);
     const s = await this.sessionFor(who, sessionId);
     const cfg = await this.settings.get(who.companyId);

@@ -3,7 +3,7 @@ import { COMPANY } from './contact';
 import { Logo, Wrap } from './kit';
 
 // Served at /privacy. Google Play links here, so keep it true to what the app and server actually do.
-const UPDATED = '16 December 2026';
+const UPDATED = '25 December 2026';
 
 const link = 'font-medium text-teal underline break-all';
 
@@ -34,9 +34,18 @@ export function Privacy() {
           <p className="mt-2 text-sm text-ink-2">PMC SMART TRACK Android app and website. Last updated {UPDATED}.</p>
           <p className="mt-6 leading-relaxed">
             PMC SMART TRACK is made by {COMPANY.name}, Rourkela, Odisha, India. Companies use it to record the attendance,
-            route and client visits of their own field employees during work. Your employer creates your account and decides
-            how the records are used.
+            route and client visits of their own field employees during work. A company signs up on this website or is set up by
+            us, and its admins create the accounts of its employees. If you are an employee, your employer creates your account
+            and decides how the records are used.
           </p>
+
+          <Section title="Sign-up and enquiry forms on this website">
+            <ul>
+              <li>Sign-up: your company name, your name, email, mobile number and password, used to create and run your company's account and to contact you about it.</li>
+              <li>Enquiry form: your name and mobile number and, if you give them, your email, company name and message. We also store your IP address, the time and the consent wording you ticked.</li>
+              <li>We use enquiry details to reply to you by phone, RCS, WhatsApp, email or SMS. To withdraw your consent or have the details deleted, email <a className={link} href={'mailto:' + COMPANY.email}>{COMPANY.email}</a>.</li>
+            </ul>
+          </Section>
 
           <Section title="Location">
             <p>
@@ -77,7 +86,7 @@ export function Privacy() {
           </Section>
 
           <Section id="delete-account" title="Delete your PMC SMART TRACK account and data">
-            <p>Your account belongs to your employer's company, so a deletion request is handled by the company admin or by us. To ask for your PMC SMART TRACK account and data to be deleted:</p>
+            <p>An employee account belongs to the employer's company, so a deletion request is handled by the company admin or by us. If you signed your company up yourself, email us. To ask for your PMC SMART TRACK account and data to be deleted:</p>
             <ol className="list-decimal space-y-2 pl-5">
               <li>Ask your company's admin to remove your account from the PMC SMART TRACK dashboard, or email <a className={link} href={'mailto:' + COMPANY.email + '?subject=Delete%20my%20PMC%20SMART%20TRACK%20account'}>{COMPANY.email}</a> with the subject "Delete my PMC SMART TRACK account".</li>
               <li>In the email, give your name, your employee code or mobile number, and your company name, so we can find the right account.</li>

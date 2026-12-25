@@ -101,7 +101,7 @@ export class AnalyticsService {
     if (q.employeeId) (where.push('e.id = ?'), params.push(Number(q.employeeId)));
     const emps = await this.db.q<Emp>(
       `SELECT e.id, e.employee_code, e.name, e.team, e.manager_id, m.name AS manager_name, e.shift_start, e.shift_end, e.work_days
-       FROM employees e LEFT JOIN employees m ON m.id = e.manager_id WHERE ${where.join(' AND ')} ORDER BY e.name`,
+       FROM employees e LEFT JOIN users m ON m.id = e.manager_id AND m.company_id = e.company_id WHERE ${where.join(' AND ')} ORDER BY e.name`,
       params,
     );
     return { who, from: r.from, to: r.to, fromDay: dayStr(r.from), toDay: dayStr(r.to), today: istDate(), emps, ids: emps.length ? emps.map((e) => e.id) : [0], names: new Map(emps.map((e) => [e.id, e.name])) };
@@ -166,7 +166,7 @@ export class AnalyticsService {
 
     const [byTeam, byManager] = await Promise.all([
       this.db.q<Row>(`SELECT COALESCE(e.team, 'No team') AS name, COUNT(*) AS visits, SUM(v.result = '${WON}') AS orders FROM visits v JOIN employees e ON e.id = v.employee_id WHERE ${this.vWhere()} GROUP BY name ORDER BY visits DESC LIMIT 12`, this.vParams(c)),
-      this.db.q<Row>(`SELECT COALESCE(m.name, 'No manager') AS name, COUNT(*) AS visits, SUM(v.result = '${WON}') AS orders FROM visits v JOIN employees e ON e.id = v.employee_id LEFT JOIN employees m ON m.id = e.manager_id WHERE ${this.vWhere()} GROUP BY name ORDER BY visits DESC LIMIT 12`, this.vParams(c)),
+      this.db.q<Row>(`SELECT COALESCE(m.name, 'No manager') AS name, COUNT(*) AS visits, SUM(v.result = '${WON}') AS orders FROM visits v JOIN employees e ON e.id = v.employee_id LEFT JOIN users m ON m.id = e.manager_id AND m.company_id = e.company_id WHERE ${this.vWhere()} GROUP BY name ORDER BY visits DESC LIMIT 12`, this.vParams(c)),
     ]);
 
     const hourly = await this.db.q<Row>(`SELECT DATE(${IST('v.check_in_at')}) AS d, HOUR(${IST('v.check_in_at')}) AS h, COUNT(*) AS n FROM visits v WHERE v.company_id = ? AND v.employee_id IN (?) AND v.business_id IS NOT NULL AND v.check_in_at >= ? GROUP BY d, h`, [c.who.companyId, c.ids, new Date(Date.now() - 15 * dayMs)]);

@@ -1,19 +1,21 @@
 import logoUrl from '../../assets/logo.png';
 import * as DM from '@radix-ui/react-dropdown-menu';
 import * as Popover from '@radix-ui/react-popover';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, Outlet, useNavigate, useRouterState } from '@tanstack/react-router';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Bell, ChevronLeft, ChevronRight, LogOut, Moon, PanelLeft, Search, Sun } from 'lucide-react';
 import { useEffect } from 'react';
 import { toast } from 'sonner';
-import { api } from '@/lib/api';
-import { ago, istToday, shiftDay } from '@/lib/format';
+import { useAccount } from '@/lib/account';
+import { api, tokens } from '@/lib/api';
+import { ago, istToday, roleLabel, shiftDay } from '@/lib/format';
 import { liveSocket } from '@/lib/socket';
 import type { Alert } from '@/lib/types';
 import { useAuth } from '@/stores/auth';
 import { useLive } from '@/stores/live';
 import { useUi } from '@/stores/ui';
+import { Blocked, TrialBanner } from './Access';
 import { CommandPalette } from './CommandPalette';
 import { NAV } from './nav';
 import { cx, IconButton, Severity, Tip } from '../ui';
@@ -103,8 +105,16 @@ export function AppShell() {
   const path = useRouterState({ select: (s) => s.location.pathname.replace(/^\/app/, '') || '/' });
   const navigate = useNavigate();
   const alerts = useOpenAlerts();
+  const account = useAccount().data;
+  const blocked = !!account && account.state !== 'OK';
+  const qc = useQueryClient();
 
   useEffect(() => {
+    tokens.onExpired(() => void qc.invalidateQueries({ queryKey: ['account'] }));
+  }, [qc]);
+
+  useEffect(() => {
+    if (blocked) return;
     liveSocket.start();
     const off = liveSocket.on('export.ready', (p) => {
       if (p.userId && p.userId !== useAuth.getState().me?.id) return;
@@ -119,7 +129,7 @@ export function AppShell() {
       off();
       liveSocket.stop();
     };
-  }, []);
+  }, [blocked]);
 
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
@@ -136,6 +146,8 @@ export function AppShell() {
   // Highlight only the most specific sidebar item, so /businesses/upload doesn't also light up Businesses.
   const best = NAV.flatMap((g) => g.items).map((i) => i.to).filter((to) => to !== '/' && (path === to || path.startsWith(to + '/'))).sort((a, b) => b.length - a.length)[0];
   const isActive = (to: string) => (to === '/' ? path === '/' : to === best || (!best && path.startsWith(to)));
+
+  if (account && blocked) return <Blocked account={account} onLogout={() => void logout().then(() => navigate({ to: '/login' }))} />;
 
   return (
     <div className="flex h-full">
@@ -184,7 +196,7 @@ export function AppShell() {
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex h-14 shrink-0 items-center gap-2 border-b border-line bg-surface px-3 sm:px-4">
           <MobileNav />
-          <button onClick={() => setPalette(true)} className="flex h-9 w-full max-w-xs cursor-pointer items-center gap-2 rounded-md border border-line bg-raised px-3 text-sm text-ink-3 hover:border-line-strong">
+          <button onClick={() => setPalette(true)} className="flex h-9 w-full min-w-0 max-w-xs cursor-pointer items-center gap-2 rounded-md border border-line bg-raised px-3 text-sm text-ink-3 hover:border-line-strong">
             <Search className="size-4" aria-hidden />
             <span className="flex-1 truncate text-left">Find an employee or page</span>
             <kbd className="hidden rounded border border-line px-1.5 text-[10px] sm:inline">Ctrl K</kbd>
@@ -208,7 +220,7 @@ export function AppShell() {
                 <DM.Content align="end" sideOffset={8} className="panel z-[1100] min-w-52 p-1">
                   <div className="px-3 py-2">
                     <p className="text-sm font-medium">{me?.name}</p>
-                    <p className="text-xs text-ink-3">{me?.role.replace('_', ' ').toLowerCase()}</p>
+                    <p className="text-xs text-ink-3">{me && roleLabel(me.role)}</p>
                   </div>
                   <DM.Separator className="my-1 h-px bg-line" />
                   <DM.Item onSelect={() => navigate({ to: '/settings' })} className="cursor-pointer rounded px-3 py-2 text-sm outline-none data-[highlighted]:bg-accent-soft">Notification settings</DM.Item>
@@ -220,6 +232,7 @@ export function AppShell() {
             </DM.Root>
           </div>
         </header>
+        {account && <TrialBanner account={account} />}
         <div id="main" className="min-h-0 flex-1 overflow-y-auto">
           <Outlet />
         </div>

@@ -9,6 +9,7 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from 'zod';
+import { useAccount } from '@/lib/account';
 import { api, ApiError, qs } from '@/lib/api';
 import { ago, initials } from '@/lib/format';
 import { useDebounced } from '@/lib/hooks';
@@ -24,10 +25,13 @@ const CODE = /^[A-Z0-9-]{3,20}$/;
 const NAME = /^[\p{L} .'-]{2,80}$/u;
 const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
 
-const formSchema = (creating: boolean) =>
+// The phone's sign-in box takes 20 characters, including the company's "ABCD-" prefix.
+const codeLimit = (loginCode?: string | null) => (loginCode ? 20 - loginCode.length - 1 : 20);
+
+const formSchema = (creating: boolean, maxCode: number) =>
   z
     .object({
-      employeeCode: z.string().trim().toUpperCase().regex(CODE, '3 to 20 capital letters, digits or -'),
+      employeeCode: z.string().trim().toUpperCase().regex(CODE, '3 to 20 capital letters, digits or -').max(creating ? maxCode : 20, `Use at most ${maxCode} characters`),
       name: z.string().trim().regex(NAME, 'Use 2 to 80 letters, spaces, . \' or -'),
       phone: z.string().trim().regex(PHONE, 'A 10-digit mobile number starting 6 to 9'),
       email: z.string().trim().email('Enter a valid email').or(z.literal('')),
@@ -56,6 +60,7 @@ export function EmployeesPage() {
   const [action, setAction] = useState<{ kind: 'reset-device' | 'suspend' | 'password'; e: Employee } | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const q = useDebounced(search);
+  const loginCode = useAccount().data?.loginCode;
 
   const pg = usePaging([q, status, team, device]);
   const list = useQuery({
@@ -137,6 +142,11 @@ export function EmployeesPage() {
           <Button variant="primary" onClick={() => setEditing('new')}><Plus className="size-4" /> Add employee</Button>
         </>}
       />
+      {admin && loginCode && (
+        <p className="panel mb-4 px-4 py-3 text-sm text-ink-2">
+          Company login code <strong className="font-semibold tracking-wide text-ink">{loginCode}</strong>. Employees sign in on the phone app with {loginCode}-EMPLOYEECODE, for example {loginCode}-E001.
+        </p>
+      )}
       <DataTable
         data={list.data?.data ?? []}
         columns={columns}
@@ -175,9 +185,11 @@ function EmployeeDrawer({ value, onClose }: { value: Employee | 'new' | null; on
   const creating = value === 'new';
   const e = value && value !== 'new' ? value : null;
   const qc = useQueryClient();
+  const loginCode = useAccount().data?.loginCode;
+  const maxCode = codeLimit(loginCode);
   const managers = useQuery({ queryKey: ['managers'], queryFn: () => api.page<User>('/admin/users?limit=100').then((r) => r.data).catch(() => [] as User[]), enabled: !!value });
   const f = useForm<FormValues>({
-    resolver: zodResolver(formSchema(creating)),
+    resolver: zodResolver(formSchema(creating, maxCode)),
     mode: 'onBlur',
     values: { employeeCode: e?.employeeCode ?? '', name: e?.name ?? '', phone: e?.phone ?? '', email: e?.email ?? '', password: '', managerId: e?.managerId ?? '', team: e?.team ?? '', shiftStart: e?.shiftStart ?? '09:30', shiftEnd: e?.shiftEnd ?? '18:30' },
   });
@@ -186,7 +198,7 @@ function EmployeeDrawer({ value, onClose }: { value: Employee | 'new' | null; on
       const body = { name: v.name, phone: v.phone, email: v.email || undefined, managerId: v.managerId || undefined, team: v.team || undefined, shiftStart: v.shiftStart, shiftEnd: v.shiftEnd };
       return creating ? api.post<Employee>('/admin/employees', { ...body, employeeCode: v.employeeCode, password: v.password }) : api.patch<Employee>(`/admin/employees/${e?.id}`, { ...body, email: v.email || null, managerId: v.managerId || null, team: v.team || null });
     },
-    onSuccess: (r) => { toast.success(creating ? `${r.name} added` : 'Changes saved', { description: creating ? 'They can now log in to the app with their code and password.' : undefined }); void qc.invalidateQueries({ queryKey: ['employees'] }); onClose(); },
+    onSuccess: (r) => { toast.success(creating ? `${r.name} added` : 'Changes saved', { description: creating ? `They can now log in to the app with ${loginCode ? `${loginCode}-${r.employeeCode}` : 'their code'} and their password.` : undefined }); void qc.invalidateQueries({ queryKey: ['employees'] }); onClose(); },
     onError: (err) => {
       if (err instanceof ApiError && err.details) err.details.forEach((d) => f.setError(d.field as keyof FormValues, { message: d.message }));
       else toast.error((err as Error).message);
@@ -195,11 +207,11 @@ function EmployeeDrawer({ value, onClose }: { value: Employee | 'new' | null; on
   const err = f.formState.errors;
   const reg = (k: keyof FormValues) => ({ id: k, 'aria-invalid': !!err[k], ...f.register(k) });
   return (
-    <Drawer open={!!value} onOpenChange={(o) => !o && onClose()} title={creating ? 'Add employee' : `Edit ${e?.name}`} description={creating ? 'They log in to the app with the employee code and this password.' : undefined}
+    <Drawer open={!!value} onOpenChange={(o) => !o && onClose()} title={creating ? 'Add employee' : `Edit ${e?.name}`} description={creating ? loginCode ? `They log in to the app with ${loginCode}-EMPLOYEECODE and this password.` : 'They log in to the app with the employee code and this password.' : undefined}
       footer={<><Button onClick={onClose}>Cancel</Button><Button variant="primary" busy={save.isPending} onClick={f.handleSubmit((v) => save.mutate(v))}>{creating ? 'Add employee' : 'Save changes'}</Button></>}>
       <form className="space-y-4" onSubmit={f.handleSubmit((v) => save.mutate(v))} noValidate>
-        <Field label="Employee code" htmlFor="employeeCode" error={err.employeeCode?.message} hint="Printed on their ID card, for example MKT-014">
-          <Input {...reg('employeeCode')} disabled={!creating} className="uppercase" />
+        <Field label="Employee code" htmlFor="employeeCode" error={err.employeeCode?.message} hint={loginCode ? `Up to ${maxCode} characters, for example E001. They sign in with ${loginCode}- followed by this code.` : 'Printed on their ID card, for example MKT-014'}>
+          <Input {...reg('employeeCode')} maxLength={creating ? maxCode : 20} disabled={!creating} className="uppercase" />
         </Field>
         <Field label="Full name" htmlFor="name" error={err.name?.message}><Input {...reg('name')} /></Field>
         <div className="grid grid-cols-2 gap-3">
@@ -260,6 +272,7 @@ interface ImportReport { dryRun: boolean; total: number; valid: number; created:
 const TARGETS = ['employeeCode', 'name', 'phone', 'password', 'email', 'team', 'managerEmail', 'shiftStart', 'shiftEnd'] as const;
 
 function ImportWizard({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const loginCode = useAccount().data?.loginCode;
   const [rowsPage, setRowsPage] = useState(1);
   const [rowsSize, setRowsSize] = useState(25);
   const qc = useQueryClient();
@@ -321,7 +334,7 @@ function ImportWizard({ open, onClose }: { open: boolean; onClose: () => void })
             <label className="flex cursor-pointer flex-col items-center gap-3 rounded-lg border-2 border-dashed border-line-strong px-6 py-14 text-center hover:border-accent">
               <FileUp className="size-8 text-ink-3" aria-hidden />
               <span className="font-medium">Choose a CSV file</span>
-              <span className="max-w-sm text-sm text-ink-2">Needs columns for employee code, name, phone and password. Email, team, manager email and shift times are optional.</span>
+              <span className="max-w-sm text-sm text-ink-2">Needs columns for employee code, name, phone and password. Email, team, manager email and shift times are optional.{loginCode && ` Codes can be up to ${codeLimit(loginCode)} characters, without the ${loginCode}- prefix.`}</span>
               <input type="file" accept=".csv,text/csv" className="sr-only" onChange={(e) => e.target.files?.[0] && void parse(e.target.files[0])} />
             </label>
           )}

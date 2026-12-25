@@ -7,6 +7,7 @@ interface AuthState {
   ready: boolean;
   boot: () => Promise<void>;
   login: (email: string, password: string, totp?: string) => Promise<void>;
+  signup: (v: { companyName: string; name: string; email: string; phone: string; password: string }) => Promise<void>;
   logout: () => Promise<void>;
 }
 
@@ -33,6 +34,12 @@ export const useAuth = create<AuthState>((set) => ({
   },
   login: async (email, password, totp) => {
     const r = await api.post<{ accessToken: string; user: Me }>('/auth/admin/login', { email, password, ...(totp ? { totp } : {}) });
+    tokens.set(r.accessToken);
+    sessionStorage.setItem(ME_KEY, JSON.stringify(r.user));
+    set({ me: r.user });
+  },
+  signup: async (v) => {
+    const r = await api.post<{ accessToken: string; user: Me }>('/public/signup', v);
     tokens.set(r.accessToken);
     sessionStorage.setItem(ME_KEY, JSON.stringify(r.user));
     set({ me: r.user });

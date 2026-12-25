@@ -73,3 +73,6 @@ export function decodePolyline(str: string): Array<[number, number]> {
   }
   return out;
 }
+
+/** What people see. The company's first and highest role is stored as SUPER_ADMIN and shown as Owner. */
+export const roleLabel = (r: string) => (r === 'SUPER_ADMIN' ? 'Owner' : r.charAt(0) + r.slice(1).toLowerCase());

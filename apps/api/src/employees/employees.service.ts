@@ -13,6 +13,7 @@ import { TokensService } from '../auth/tokens.service';
 import { DeviceBindingService } from '../auth/device-binding.service';
 import { DirectoryService } from '../live/directory.service';
 import { NotificationsService } from '../notifications/notifications.service';
+import { CompanyAccessService } from '../tenancy/company-access.service';
 import { CreateEmployeeDto, EmployeeListQuery, UpdateEmployeeDto } from './employees.dto';
 
 interface EmployeeRow {
@@ -52,6 +53,7 @@ export class EmployeesService {
     private readonly bindings: DeviceBindingService,
     private readonly dir: DirectoryService,
     private readonly push: NotificationsService,
+    private readonly companies: CompanyAccessService,
     @Inject(PASSWORD_HASHER) private readonly hasher: PasswordHasher,
   ) {}
 
@@ -129,11 +131,17 @@ export class EmployeesService {
     const shift = shiftProblems(dto.shiftStart ?? '09:30', dto.shiftEnd ?? '18:30');
     if (shift) throw new AppError('VALIDATION_FAILED', shift, 400, [{ field: 'shiftEnd', code: 'range', message: shift }]);
     const managerId = await this.checkManager(who.companyId, dto.managerId);
+    const codeProblem = await this.companies.employeeCodeProblem(who.companyId, dto.employeeCode);
+    if (codeProblem) throw new AppError('VALIDATION_FAILED', codeProblem, 400, [{ field: 'employeeCode', code: 'format', message: codeProblem }]);
+    const hash = await this.hasher.hash(dto.password);
     try {
-      const r = await this.db.exec(
-        'INSERT INTO employees (company_id, employee_code, name, phone, email, password_hash, manager_id, team, shift_start, shift_end, work_days) VALUES (?,?,?,?,?,?,?,?,?,?,?)',
-        [who.companyId, dto.employeeCode, dto.name.trim(), dto.phone, dto.email?.toLowerCase() ?? null, await this.hasher.hash(dto.password), managerId, dto.team ?? null, dto.shiftStart ?? null, dto.shiftEnd ?? null, dto.workDays ?? '1,2,3,4,5,6'],
-      );
+      const r = await this.companies.withSeat(who.companyId, async (conn) => {
+        const [res] = await conn.query(
+          'INSERT INTO employees (company_id, employee_code, name, phone, email, password_hash, manager_id, team, shift_start, shift_end, work_days) VALUES (?,?,?,?,?,?,?,?,?,?,?)',
+          [who.companyId, dto.employeeCode, dto.name.trim(), dto.phone, dto.email?.toLowerCase() ?? null, hash, managerId, dto.team ?? null, dto.shiftStart ?? null, dto.shiftEnd ?? null, dto.workDays ?? '1,2,3,4,5,6'],
+        );
+        return res as { insertId: number };
+      });
       const created = await this.get({ ...who, role: 'ADMIN' }, r.insertId);
       this.dir.invalidate();
       await this.audit.record({ companyId: who.companyId, actorType: 'USER', actorId: who.id, action: 'employee.create', entity: 'employee', entityId: r.insertId, after: created, ...meta });
@@ -168,8 +176,11 @@ export class EmployeesService {
       put('shift_end', end);
     }
     if (!sets.length) return before;
+    const sql = `UPDATE employees SET ${sets.join(', ')} WHERE id = ? AND company_id = ?`;
+    const values = [...params, id, who.companyId];
     try {
-      await this.db.exec(`UPDATE employees SET ${sets.join(', ')} WHERE id = ? AND company_id = ?`, [...params, id, who.companyId]);
+      if (dto.status === 'ACTIVE' && before.status !== 'ACTIVE') await this.companies.withSeat(who.companyId, (conn) => conn.query(sql, values));
+      else await this.db.exec(sql, values);
     } catch (e) {
       if (isDupError(e)) throw new AppError('DUPLICATE', 'An employee with this phone number already exists', 409, [{ field: 'phone', code: 'duplicate', message: 'Already in use' }]);
       throw e;
@@ -256,6 +267,8 @@ export class EmployeesService {
         managerId = managerByEmail.get(rec.managerEmail.toLowerCase()) ?? null;
         if (!managerId) errors.push({ field: 'managerEmail', message: 'No dashboard user with this email' });
       }
+      const codeProblem = await this.companies.employeeCodeProblem(who.companyId, code);
+      if (codeProblem) errors.push({ field: 'employeeCode', message: codeProblem });
       if (seenCodes.has(code)) errors.push({ field: 'employeeCode', message: 'Duplicate in file' });
       if (seenPhones.has(rec.phone)) errors.push({ field: 'phone', message: 'Duplicate in file' });
       seenCodes.add(code);
@@ -268,11 +281,17 @@ export class EmployeesService {
         report.push({ row: i + 1, employeeCode: code, ok: !errors.length, errors });
         continue;
       }
-      const r = await this.db.exec(
-        'INSERT INTO employees (company_id, employee_code, name, phone, email, password_hash, manager_id, team, shift_start, shift_end) VALUES (?,?,?,?,?,?,?,?,?,?)',
-        [who.companyId, code, rec.name, rec.phone, rec.email?.toLowerCase() || null, await this.hasher.hash(rec.password), managerId, rec.team || null, rec.shiftStart || null, rec.shiftEnd || null],
-      );
-      report.push({ row: i + 1, employeeCode: code, ok: true, id: String(r.insertId), errors: [] });
+      const values = [who.companyId, code, rec.name, rec.phone, rec.email?.toLowerCase() || null, await this.hasher.hash(rec.password), managerId, rec.team || null, rec.shiftStart || null, rec.shiftEnd || null];
+      try {
+        const id = await this.companies.withSeat(who.companyId, async (conn) => {
+          const [r] = await conn.query('INSERT INTO employees (company_id, employee_code, name, phone, email, password_hash, manager_id, team, shift_start, shift_end) VALUES (?,?,?,?,?,?,?,?,?,?)', values);
+          return (r as { insertId: number }).insertId;
+        });
+        report.push({ row: i + 1, employeeCode: code, ok: true, id: String(id), errors: [] });
+      } catch (e) {
+        if (!(e instanceof AppError)) throw e;
+        report.push({ row: i + 1, employeeCode: code, ok: false, errors: [{ field: 'employeeCode', message: e.message }] });
+      }
     }
     this.dir.invalidate();
     const created = report.filter((r) => r.ok && r.id).length;

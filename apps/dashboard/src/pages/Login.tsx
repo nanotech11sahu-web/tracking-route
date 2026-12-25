@@ -1,6 +1,6 @@
 import logoUrl from '../assets/logo.png';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useNavigate, useSearch } from '@tanstack/react-router';
+import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 import { motion } from 'framer-motion';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
@@ -71,6 +71,9 @@ export function LoginPage() {
         <Button type="submit" variant="primary" className="w-full" busy={f.formState.isSubmitting}>
           Sign in
         </Button>
+        <p className="text-center text-sm text-ink-2">
+          New here? <Link to="/signup" className="font-medium text-accent hover:underline">Start your 3-day free trial</Link>
+        </p>
       </motion.form>
     </div>
   );

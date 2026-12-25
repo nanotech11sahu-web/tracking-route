@@ -40,7 +40,6 @@ export class EmployeeLoginDto {
   @IsString() @Length(1, 64) password: string;
   @ValidateNested() @Type(() => DeviceInfoDto) @IsObject() device: DeviceInfoDto;
   @IsOptional() @ValidateNested() @Type(() => DeviceStateDto) deviceState?: DeviceStateDto;
-  @IsOptional() @IsString() @Matches(/^\d+$/) companyId?: string;
 }
 
 export class AdminLoginDto {

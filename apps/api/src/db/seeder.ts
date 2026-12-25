@@ -1,5 +1,5 @@
 import { Logger } from '@nestjs/common';
-import { DEFAULT_SETTINGS } from '@fieldtrack/shared';
+import { DEFAULT_SETTINGS, passwordProblems } from '@fieldtrack/shared';
 import type { Env } from '../config/env';
 import { ScryptHasher } from '../auth/password.hasher';
 import type { DbService } from './db.service';
@@ -30,6 +30,18 @@ export class Seeder {
       this.log.log('Created super admin ' + this.env.ADMIN_EMAIL);
     }
     if (this.env.SEED_DEMO) await this.seedDemo(company.id);
+    await this.platformAdmin();
+  }
+
+  private async platformAdmin() {
+    const email = this.env.PLATFORM_ADMIN_EMAIL.trim().toLowerCase();
+    const password = this.env.PLATFORM_ADMIN_PASSWORD;
+    if (await this.db.one('SELECT id FROM platform_admins LIMIT 1')) return;
+    if (!email || !password) return this.log.warn('No super admin yet: set PLATFORM_ADMIN_EMAIL and PLATFORM_ADMIN_PASSWORD and restart');
+    const weak = password.length < 10 ? 'Use at least 10 characters' : passwordProblems(password, [email.split('@')[0]]);
+    if (weak) return this.log.warn('Super admin not created, PLATFORM_ADMIN_PASSWORD is too weak: ' + weak);
+    await this.db.exec('INSERT IGNORE INTO platform_admins (email, password_hash) VALUES (?, ?)', [email, await this.hasher.hash(password)]);
+    this.log.log('Created the platform super admin');
   }
 
   private async seedDemo(companyId: number) {

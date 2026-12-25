@@ -7,11 +7,14 @@ export class ApiError extends Error {
 let accessToken: string | null = null;
 let refreshing: Promise<boolean> | null = null;
 let onLogout: () => void = () => undefined;
+let onExpired: () => void = () => undefined;
 
 export const tokens = {
   get: () => accessToken,
   set: (t: string | null) => (accessToken = t),
   onLogout: (fn: () => void) => (onLogout = fn),
+  /** The company's trial or plan ran out, or it was suspended, while signed in. */
+  onExpired: (fn: () => void) => (onExpired = fn),
 };
 
 export async function refreshSession(): Promise<boolean> {
@@ -53,6 +56,7 @@ export async function request<T>(method: string, path: string, body?: Body): Pro
   const res = await raw(method, path, body);
   const j = await res.json().catch(() => null);
   if (!j) throw new ApiError('BAD_REPLY', 'The server sent an unreadable reply', res.status);
+  if (j.error?.code === 'SUBSCRIPTION_EXPIRED') onExpired();
   if (!j.success) throw new ApiError(j.error.code, j.error.message, res.status, j.error.details);
   return { data: j.data as T, meta: j.meta };
 }
@@ -72,6 +76,7 @@ export const api = {
     }
     if (!res.ok) {
       const j = await res.json().catch(() => null);
+      if (j?.error?.code === 'SUBSCRIPTION_EXPIRED') onExpired();
       throw new ApiError(j?.error?.code ?? 'ERROR', j?.error?.message ?? 'Download failed', res.status);
     }
     const blob = await res.blob();

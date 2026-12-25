@@ -5,7 +5,7 @@ import type { Role } from '@fieldtrack/shared';
 import { ENV, Env } from '../config/env';
 import { DbService } from '../db/db.service';
 import { AppError } from '../common/errors';
-import { AUD_DASHBOARD, AUD_MOBILE, AuthPrincipal, JwtClaims } from './auth.types';
+import { AUD_DASHBOARD, AUD_MOBILE, AUD_PLATFORM, AuthPrincipal, JwtClaims } from './auth.types';
 
 const REFRESH_DAYS = 30;
 const sha256 = (s: string) => createHash('sha256').update(s).digest('hex');
@@ -33,6 +33,24 @@ export class TokensService {
 
   constructor(private readonly jwt: JwtService, private readonly db: DbService, @Inject(ENV) private readonly env: Env) {
     this.employeeSecret = env.JWT_EMPLOYEE_SECRET ?? sha256(env.JWT_SECRET + ':employee-tokens');
+  }
+
+  /** The platform super admin's tokens use their own key and audience, so they never pass as a company login or the reverse. */
+  private get platformSecret() {
+    return sha256(this.env.JWT_SECRET + ':platform-tokens');
+  }
+
+  issuePlatform(adminId: number): Promise<string> {
+    return this.jwt.signAsync({ sub: String(adminId) }, { secret: this.platformSecret, audience: AUD_PLATFORM, expiresIn: '15m' });
+  }
+
+  async verifyPlatform(token: string): Promise<number> {
+    try {
+      const c = await this.jwt.verifyAsync<{ sub: string }>(token, { secret: this.platformSecret, audience: AUD_PLATFORM });
+      return Number(c.sub);
+    } catch {
+      throw new AppError('UNAUTHENTICATED', 'Session expired, please log in again');
+    }
   }
 
   private secretFor(kind: 'USER' | 'EMPLOYEE') {
@@ -66,7 +84,8 @@ export class TokensService {
     throw new AppError('UNAUTHENTICATED', 'Session expired, please log in again');
   }
 
-  async consumeRefresh(refreshToken: string, deviceId?: string): Promise<RefreshRow> {
+  /** `precheck` runs before the token is used up, so a refusal that may be lifted later leaves it usable. */
+  async consumeRefresh(refreshToken: string, deviceId?: string, precheck?: (row: RefreshRow) => Promise<void>): Promise<RefreshRow> {
     const row = await this.db.one<RefreshRow>('SELECT * FROM refresh_tokens WHERE token_hash = ?', [sha256(refreshToken)]);
     if (!row) throw new AppError('UNAUTHENTICATED', 'Please log in again');
     if (row.revoked_at) {
@@ -78,6 +97,7 @@ export class TokensService {
       await this.revokeFamily(row.family_id);
       throw new AppError('DEVICE_NOT_BOUND', 'This account is linked to another phone');
     }
+    await precheck?.(row);
     const r = await this.db.exec('UPDATE refresh_tokens SET revoked_at = NOW(3) WHERE id = ? AND revoked_at IS NULL', [row.id]);
     if (r.affectedRows !== 1) {
       await this.revokeFamily(row.family_id);

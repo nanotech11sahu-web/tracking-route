@@ -1,4 +1,11 @@
-const FAQ: Array<[string, string]> = [
+export const TOP_FAQ: Array<[string, string]> = [
+  ["How can I track my employees?", "Your employees punch in on the Android app, and you see their live location, route and shop visits on the web dashboard until they punch out."],
+  ["Is PMC Smart Track available on mobile?", "Yes. Field employees use the Android app. Managers and admins use the web dashboard."],
+  ["Can I monitor my team from my computer?", "Yes. The web dashboard works in the browser on your computer, so you can see live locations, attendance, visits and reports from your office."],
+  ["Why are Location & Camera permissions required?", "Location records the route, distance and visit place between punch in and punch out. The camera takes the attendance selfie and shop photos."],
+];
+
+export const FAQ: Array<[string, string]> = [
   ["What is PMC SMART TRACK?", "PMC SMART TRACK is a smart employee tracking and workforce management solution designed to help businesses monitor field employees, manage attendance, track employee movements and maintain daily work records through a centralized platform."],
   ["What is the main purpose of PMC SMART TRACK?", "The main purpose is to simplify employee attendance, GPS tracking, field visit management, work monitoring and team performance management, helping businesses improve operational efficiency and accountability."],
   ["Who can use PMC SMART TRACK?", "Marketing and sales companies, field marketing agencies, FMCG, pharmaceutical, real estate, delivery and service businesses, security agencies, telecom and distribution companies, and any business with field employees or mobile teams."],
@@ -17,26 +24,17 @@ const FAQ: Array<[string, string]> = [
   ["Can I monitor my sales and marketing team?", "Yes. Recorded client visits and employee activity information can help sales and marketing managers review field operations and monitor team activities."],
   ["Can I check how many clients an employee visited in one day?", "Client visit records can be used to prepare employee-wise and date-wise visit summaries, depending on the available reporting features."],
   ["Is PMC SMART TRACK useful for small businesses?", "Absolutely. Small businesses can use employee tracking and attendance management to organize their field workforce and maintain better operational records."],
-  ["Is PMC SMART TRACK suitable for large companies?", "PMC SMART TRACK is designed as a workforce management solution for businesses of different sizes. Employee capacity, team structure and account requirements should be confirmed according to the selected deployment plan."],
+  ["Is PMC SMART TRACK suitable for large companies?", "PMC SMART TRACK is designed as a workforce management solution for businesses of different sizes. The price per user depends on team size, and larger teams pay less per user. See Pricing."],
   ["Can I manage my employees remotely?", "Yes. A centralized management dashboard can help authorized administrators review employee and field activity information without being physically present at every work location."],
-  ["Do employees need a separate login?", "Employees can access the application using their assigned Employee Code and password."],
-  ["Is an internet connection required?", "An internet connection is generally needed for transmitting employee activity and location information to the management system. Offline operation and automatic synchronization depend on the application's supported functionality."],
+  ["Do employees need a separate login?", "Employees sign in to the app with the code and password their admin gives them. The code usually starts with your company's 4-letter code, for example ABCD-E001."],
+  ["Is an internet connection required?", "Internet is needed to sign in. While on duty, the app keeps unsent records on the phone when there is no network and sends them when the connection returns."],
   ["Is employee location tracking secure?", "Employee location information should be accessible only to authorized administrators and used for legitimate business purposes. Location permissions and employee awareness are important."],
   ["Can I use PMC SMART TRACK for my own company?", "Yes. Businesses can use PMC SMART TRACK to organize employee attendance, field activities and workforce monitoring according to their operational requirements."],
-  ["Can I purchase PMC SMART TRACK for my business?", "Yes. Businesses interested in using PMC SMART TRACK can contact Perfect Media Communication to discuss their requirements, available plans and implementation."],
+  ["Can I purchase PMC SMART TRACK for my business?", "Yes. Businesses interested in using PMC SMART TRACK can contact Perfect Media Communication to discuss their requirements and implementation, or sign up for a 3-day free trial on this website."],
   ["Who developed PMC SMART TRACK?", "PMC SMART TRACK is developed by Perfect Media Communication (PMC), a Rourkela-based digital solutions and technology service provider."],
   ["Can PMC SMART TRACK be customized for my business?", "Businesses with specific employee tracking, attendance and field management requirements can contact the PMC team to discuss customization and implementation possibilities."],
   ["How can I get a demo of PMC SMART TRACK?", "You can contact the PMC team to request a product demonstration and understand how PMC SMART TRACK can support your business operations."],
   ["What makes PMC SMART TRACK useful for businesses?", "PMC SMART TRACK brings employee attendance, GPS-based field tracking and client visit management together to help businesses improve workforce visibility, maintain activity records and manage field operations more effectively."],
   ["How can I contact PMC SMART TRACK?", "For product information, demonstrations, business enquiries and subscriptions, contact Perfect Media Communication (PMC): 9437404000, pmcyellowpages@gmail.com, www.pmcyellowpages.com."],
+  ["Can I see daily visit reports?", "Yes. The dashboard shows each employee's visits with time, photo and result, and you can download reports in CSV or Excel."],
 ];
-
-/** A different set of questions on each visit. */
-export function randomQuestions(count: number): Array<[string, string]> {
-  const pool = [...FAQ];
-  for (let i = pool.length - 1; i > 0; i--) {
-    const k = Math.floor(Math.random() * (i + 1));
-    [pool[i], pool[k]] = [pool[k], pool[i]];
-  }
-  return pool.slice(0, count);
-}

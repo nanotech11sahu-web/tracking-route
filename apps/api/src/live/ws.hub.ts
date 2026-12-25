@@ -9,6 +9,7 @@ import { TokensService } from '../auth/tokens.service';
 import type { AuthPrincipal } from '../auth/auth.types';
 import { RedisService } from '../infra/redis.service';
 import { DirectoryService } from './directory.service';
+import { CompanyAccessService } from '../tenancy/company-access.service';
 
 interface Client {
   ws: WebSocket;
@@ -40,6 +41,7 @@ export class WsHub implements OnModuleDestroy {
     private readonly tokens: TokensService,
     private readonly dir: DirectoryService,
     private readonly redis: RedisService,
+    private readonly companies: CompanyAccessService,
     @Inject(ENV) private readonly env: Env,
   ) {}
 
@@ -60,7 +62,10 @@ export class WsHub implements OnModuleDestroy {
       });
       this.sub.connect().then(() => this.sub?.subscribe(CHANNEL)).catch(() => undefined);
     }
-    this.pingTimer = setInterval(() => this.clients.forEach((c) => c.ws.readyState === WebSocket.OPEN && c.ws.ping()), 30000);
+    this.pingTimer = setInterval(() => {
+      this.clients.forEach((c) => c.ws.readyState === WebSocket.OPEN && c.ws.ping());
+      void this.dropBlocked();
+    }, 30000);
     this.log.log('WebSocket endpoint ready at /ws');
   }
 
@@ -86,7 +91,7 @@ export class WsHub implements OnModuleDestroy {
       socket.destroy();
       return;
     }
-    if (who.kind !== 'USER') {
+    if (who.kind !== 'USER' || !(await this.companies.allowed(who.companyId).catch(() => false))) {
       socket.destroy();
       return;
     }
@@ -98,6 +103,15 @@ export class WsHub implements OnModuleDestroy {
       ws.on('message', (m) => this.onMessage(client, String(m)));
       ws.send(JSON.stringify({ event: 'hello', payload: { role: who.role } }));
     });
+  }
+
+  /** Closes live connections of companies whose plan ran out or that were suspended after they connected. */
+  async dropBlocked() {
+    for (const c of [...this.clients]) {
+      if (await this.companies.allowed(c.who.companyId).catch(() => true)) continue;
+      this.clients.delete(c);
+      c.ws.close(4402, 'subscription');
+    }
   }
 
   private onMessage(c: Client, raw: string) {

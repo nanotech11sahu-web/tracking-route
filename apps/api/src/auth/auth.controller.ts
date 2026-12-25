@@ -6,8 +6,8 @@ import { AuthService } from './auth.service';
 import { Meta, Public, ReqMeta } from './decorators';
 import { TokensService } from './tokens.service';
 
-const COOKIE = 'ft_rt';
-const cookieOpts = (secure: boolean) => ({ httpOnly: true, secure, sameSite: 'strict' as const, path: '/api/v1/auth', maxAge: 30 * 86400000 });
+export const COOKIE = 'ft_rt';
+export const cookieOpts = (secure: boolean) => ({ httpOnly: true, secure, sameSite: 'strict' as const, path: '/api/v1/auth', maxAge: 30 * 86400000 });
 
 @Controller('auth')
 export class AuthController {

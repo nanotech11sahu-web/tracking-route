@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Donut } from '@/components/charts';
 import { Select } from '@/components/ui';
-import { dateTime, dayShort, num } from '@/lib/format';
+import { dateTime, dayShort, num, roleLabel } from '@/lib/format';
 import { PURPOSES, RESULTS } from '@/lib/visits';
 import { Bars, Boxes, BubbleMap, Card, Combo, Data, Filters, FunnelBars, Grid, Heat, Kpi, KpiRow, Lines, NoData, RadarCompare, SimpleTable, WEEKDAYS, dayTick, hourTick } from './kit';
 
@@ -224,7 +224,7 @@ const System: View = ({ d }) => (
     <Card title="Who made changes"><Bars data={d.adminActors} x="name" horizontal series={[{ key: 'value', name: 'Changes' }]} /></Card>
     <Card title="Map usage per month"><Bars data={d.mapsUsage} x="month" xFmt={monthTick} series={[{ key: 'calls', name: 'Map calls' }]} /></Card>
     <Card title="Excel imports"><Bars data={d.imports} x="file" series={[{ key: 'created', name: 'Added', color: G }, { key: 'skipped', name: 'Skipped', color: Y }]} stacked /></Card>
-    <Card title="Admin logins" tall><SimpleTable headers={['Name', 'Role', 'Last login']} rows={(d.admins as Data[]).map((r) => [r.name, String(r.role).replace('_', ' ').toLowerCase(), r.lastLoginAt ? dateTime(r.lastLoginAt) : 'Never'])} /></Card>
+    <Card title="Admin logins" tall><SimpleTable headers={['Name', 'Role', 'Last login']} rows={(d.admins as Data[]).map((r) => [r.name, roleLabel(String(r.role)), r.lastLoginAt ? dateTime(r.lastLoginAt) : 'Never'])} /></Card>
   </Grid>
 );
 
